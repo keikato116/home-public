@@ -14,6 +14,8 @@ interface SettingsState {
   deleteRoutine: (id: string) => Promise<void>;
   /** 通知時刻を設定する。null にするとその家事は通知しない（既定の時刻は無い）。 */
   setRoutineNotifyAt: (id: string, notifyAt: string | null) => Promise<void>;
+  /** 家事の重さ（1 軽い / 2 普通 / 3 重い）。失敗したら元に戻してエラーを投げる */
+  setRoutineWeight: (id: string, weight: number) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
@@ -39,9 +41,13 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   addRoutine: async (householdId, def) => {
     const supabase = createClient();
     await ensureSession();
+    // 重さが既定（2）なら列を送らない。重さの列を足すマイグレーションの前でも、
+    // 家事の追加が失敗しないように
+    const { weight, ...rest } = def;
+    const row = weight !== undefined && weight !== 2 ? { ...rest, weight } : rest;
     const { data } = await supabase
       .from("routine_definitions")
-      .insert({ household_id: householdId, ...def, order: 0 })
+      .insert({ household_id: householdId, ...row, order: 0 })
       .select()
       .single();
     if (data) set((s) => ({ routineDefinitions: [...s.routineDefinitions, data as RoutineDefinition] }));
@@ -66,6 +72,27 @@ export const useSettingsStore = create<SettingsState>((set) => ({
         r.id === id ? { ...r, notify_at: notifyAt } : r
       ),
     }));
+  },
+
+  setRoutineWeight: async (id, weight) => {
+    const apply = (w: number | undefined) => {
+      set((s) => ({
+        routineDefinitions: s.routineDefinitions.map((r) => (r.id === id ? { ...r, weight: w } : r)),
+      }));
+      // ホームの分担の計算は todoStore の一覧を見るので、そちらも合わせる
+      useTodoStore.setState((s) => ({
+        routineDefinitions: s.routineDefinitions.map((r) => (r.id === id ? { ...r, weight: w } : r)),
+      }));
+    };
+    const before = useSettingsStore.getState().routineDefinitions.find((r) => r.id === id)?.weight;
+    apply(weight);  // 先に画面へ
+    const supabase = createClient();
+    await ensureSession();
+    const { error } = await supabase.from("routine_definitions").update({ weight }).eq("id", id);
+    if (error) {
+      apply(before);
+      throw error;
+    }
   },
 
   deleteRoutine: async (id) => {

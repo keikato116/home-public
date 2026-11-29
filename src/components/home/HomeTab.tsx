@@ -10,6 +10,7 @@ import { getTodaysRoutines } from "@/lib/routine";
 import { compareByNotifyAt, formatNotifyAt, syncChoreNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import { WeatherWidget } from "./WeatherWidget";
+import { ChoreBalanceBar } from "./ChoreBalanceBar";
 import { ScheduleTimeline } from "@/components/calendar/ScheduleTimeline";
 
 import { getJSTToday, isSameDay, toDateStr } from "@/lib/dates";
@@ -312,6 +313,8 @@ export function HomeTab() {
                   ))}
                 </div>
               )}
+              {/* 今月の分担（CHORES 欄の下） */}
+              {type === "household" && <ChoreBalanceBar />}
             </div>
           );
         })}

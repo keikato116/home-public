@@ -16,6 +16,8 @@ export interface RoutineDefinition {
   due_date: string | null;
   /** 通知する時刻（"HH:MM:SS"）。null ならその家事は通知しない。 */
   notify_at: string | null;
+  /** 家事の重さ。1 軽い / 2 普通 / 3 重い。マイグレーション前の行には無い（2 として扱う） */
+  weight?: number;
   order: number;
 }
 

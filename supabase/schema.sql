@@ -60,6 +60,8 @@ create table public.routine_definitions (
   user_id      uuid references auth.users(id) on delete cascade,
   -- 通知する時刻。null ならその家事は通知しない
   notify_at    time,
+  -- 分担の見える化で使う家事の重さ（1 軽い / 2 普通 / 3 重い）
+  weight       smallint not null default 2 check (weight between 1 and 3),
   "order"      integer not null default 0,
   created_at   timestamptz default now()
 );
