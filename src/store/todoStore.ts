@@ -1,11 +1,11 @@
 "use client";
 
 import { create } from "zustand";
+import { toDateStr } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import { RoutineDefinition, RoutineTodo, SharedTodo } from "@/types";
 import { ensureSession } from "@/lib/supabase/helpers";
 import { getTodaysRoutines, getLastScheduledDate } from "@/lib/routine";
-import { toISODate } from "@/lib/utils";
 
 interface TodoState {
   routineDefinitions: RoutineDefinition[];
@@ -58,7 +58,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
     try {
     const supabase = createClient();
     await ensureSession();
-    const today = toISODate(new Date());
+    const today = toDateStr(new Date());
 
     const [defsRes, compsRes, todosRes, membersRes] = await Promise.all([
       supabase.from("routine_definitions").select("*").eq("household_id", householdId).order("order"),
@@ -82,52 +82,66 @@ export const useTodoStore = create<TodoState>((set, get) => ({
       }
     }
 
-    const onceIds = defs.filter((d) => d.frequency === "once").map((d) => d.id);
-    if (onceIds.length > 0) {
-      const { data: onceComps } = await supabase
-        .from("routine_completions")
-        .select("definition_id, completed_by")
-        .eq("household_id", householdId)
-        .in("definition_id", onceIds);
-      for (const c of onceComps ?? []) {
-        completedIds.add(c.definition_id);
-        if (c.completed_by && memberNameMap[c.completed_by]) {
-          completedByMap[c.definition_id] = memberNameMap[c.completed_by];
-        }
-      }
-    }
-
-    // Compute overdue: routines whose last scheduled date has no completion
+    // 持ち越し: 予定の日を過ぎてもチェックされなかった家事。今日のホームに赤字で出す。
+    // 判定は「今日より前に」チェックされたかどうかで行い、今日チェックしたものは
+    // 消さずに「済み」として今日の一覧に残す（チェックした途端に消えると分かりにくい）。
+    //   ・once     … 期日を過ぎていて、今日より前にチェックされていない
+    //   ・weekly / monthly … 直近の予定の日から昨日までにチェックされていない
+    //     （次の予定の日が来たら、普通の家事として出る）
+    //   ・daily    … 毎日出るので持ち越さない
+    // 日付は端末の日付（toDateStr）。toISODate は UTC なので、日本の朝9時前は前日になる。
     const overdueIds = new Set<string>();
     const now = new Date();
-    const todayStr = toISODate(now);
+    const todayStr = toDateStr(now);
 
-    // once: overdue if due_date < today and not completed
-    for (const def of defs.filter((d) => d.frequency === "once")) {
-      if (def.due_date && def.due_date < todayStr && !completedIds.has(def.id)) {
-        overdueIds.add(def.id);
-      }
-    }
-
-    // weekly/monthly: check if completed since last scheduled date
+    const onceDefs = defs.filter((d) => d.frequency === "once");
     const periodicEntries: { id: string; lastDate: string }[] = [];
     for (const def of defs.filter((d) => d.frequency === "weekly" || d.frequency === "monthly")) {
-      if (completedIds.has(def.id)) continue;
-      const lastDate = getLastScheduledDate(def, now);
-      if (lastDate) periodicEntries.push({ id: def.id, lastDate });
+      const last = getLastScheduledDate(def, now);
+      if (!last) continue;
+      // 予定の日の前日にチェックした分も「済み」に数える。前倒しでやった分と、以前の版が
+      // 朝9時前のチェックを前日の日付で記録していた分（UTC のずれ）を取りこぼさないため。
+      const d = new Date(`${last}T00:00:00`);
+      d.setDate(d.getDate() - 1);
+      periodicEntries.push({ id: def.id, lastDate: toDateStr(d) });
     }
-    if (periodicEntries.length > 0) {
-      const minDate = periodicEntries.reduce((m, e) => (e.lastDate < m ? e.lastDate : m), periodicEntries[0].lastDate);
-      const { data: pastComps } = await supabase
-        .from("routine_completions")
-        .select("definition_id")
-        .eq("household_id", householdId)
-        .in("definition_id", periodicEntries.map((e) => e.id))
-        .gte("completed_on", minDate);
-      const completedSince = new Set(pastComps?.map((c: { definition_id: string }) => c.definition_id) ?? []);
-      for (const { id } of periodicEntries) {
-        if (!completedSince.has(id)) overdueIds.add(id);
+
+    const [onceRes, pastRes] = await Promise.all([
+      onceDefs.length > 0
+        ? supabase
+            .from("routine_completions")
+            .select("definition_id, completed_by, completed_on")
+            .eq("household_id", householdId)
+            .in("definition_id", onceDefs.map((d) => d.id))
+        : Promise.resolve({ data: [] }),
+      periodicEntries.length > 0
+        ? supabase
+            .from("routine_completions")
+            .select("definition_id, completed_on")
+            .eq("household_id", householdId)
+            .in("definition_id", periodicEntries.map((e) => e.id))
+            .gte("completed_on", periodicEntries.reduce((m, e) => (e.lastDate < m ? e.lastDate : m), periodicEntries[0].lastDate))
+            .lt("completed_on", todayStr)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    // 一度きりの家事は、いつチェックしても「済み」
+    const onceDoneBefore = new Set<string>();
+    for (const c of (onceRes.data ?? []) as { definition_id: string; completed_by: string | null; completed_on: string }[]) {
+      completedIds.add(c.definition_id);
+      if (c.completed_by && memberNameMap[c.completed_by]) {
+        completedByMap[c.definition_id] = memberNameMap[c.completed_by];
       }
+      if (c.completed_on < todayStr) onceDoneBefore.add(c.definition_id);
+    }
+    for (const def of onceDefs) {
+      if (def.due_date && def.due_date < todayStr && !onceDoneBefore.has(def.id)) overdueIds.add(def.id);
+    }
+
+    const pastComps = (pastRes.data ?? []) as { definition_id: string; completed_on: string }[];
+    for (const { id, lastDate } of periodicEntries) {
+      const doneSince = pastComps.some((c) => c.definition_id === id && c.completed_on >= lastDate);
+      if (!doneSince) overdueIds.add(id);
     }
 
     set({
@@ -147,7 +161,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
   markRoutineDone: async (householdId, definitionId) => {
     const supabase = createClient();
     await ensureSession();
-    const today = toISODate(new Date());
+    const today = toDateStr(new Date());
     const { data: { user } } = await supabase.auth.getUser();
     await supabase.from("routine_completions").upsert({
       household_id: householdId,
@@ -170,7 +184,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
   markRoutineUndone: async (householdId, definitionId) => {
     const supabase = createClient();
     await ensureSession();
-    const today = toISODate(new Date());
+    const today = toDateStr(new Date());
     await supabase
       .from("routine_completions")
       .delete()
@@ -308,7 +322,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
         table: "routine_completions",
         filter: `household_id=eq.${householdId}`,
       }, () => {
-        const today = toISODate(new Date());
+        const today = toDateStr(new Date());
         const state = get();
         supabase
           .from("routine_completions")

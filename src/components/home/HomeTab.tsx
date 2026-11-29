@@ -8,11 +8,11 @@ import { useAuthStore } from "@/store/authStore";
 import { useCalendarStore } from "@/store/calendarStore";
 import { getTodaysRoutines } from "@/lib/routine";
 import { compareByNotifyAt, formatNotifyAt, syncChoreNotifications } from "@/lib/notifications";
-import { toISODate, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { WeatherWidget } from "./WeatherWidget";
 import { ScheduleTimeline } from "@/components/calendar/ScheduleTimeline";
 
-import { getJSTToday, isSameDay } from "@/lib/dates";
+import { getJSTToday, isSameDay, toDateStr } from "@/lib/dates";
 
 const JST = "Asia/Tokyo";
 
@@ -35,7 +35,7 @@ export function HomeTab() {
   const { eventsByDate, load: loadCalendar } = useCalendarStore();
   const {
     load, subscribeRealtime,
-    routineDefinitions, completedRoutineIds, completedByMap, memberNameMap,
+    routineDefinitions, completedRoutineIds, completedByMap, memberNameMap, overdueIds,
     urgentTodos, toggleUrgentTodo, addUrgentTodo, deleteUrgentTodo,
     markRoutineDone, markRoutineUndone, addChore, deleteChore,
   } = useTodoStore();
@@ -71,10 +71,16 @@ export function HomeTab() {
     return d;
   });
 
-  const selectedRoutines = getTodaysRoutines(routineDefinitions, selectedDate).map(r => ({
-    ...r,
-    done: completedRoutineIds.has(r.id),
-  }));
+  // 今日のタブには、前の日にチェックされなかった家事（持ち越し）を先頭に赤字で足す
+  const scheduled = getTodaysRoutines(routineDefinitions, selectedDate);
+  const scheduledIds = new Set(scheduled.map(r => r.id));
+  const carried = isSameDay(selectedDate, today)
+    ? routineDefinitions.filter(r => overdueIds.has(r.id) && !scheduledIds.has(r.id))
+    : [];
+  const selectedRoutines = [
+    ...carried.map(r => ({ ...r, done: completedRoutineIds.has(r.id), overdue: true })),
+    ...scheduled.map(r => ({ ...r, done: completedRoutineIds.has(r.id), overdue: false })),
+  ];
   const personalTasks = selectedRoutines.filter(r => r.user_id === user?.id);
   const householdTasks = selectedRoutines.filter(r => !r.user_id);
 
@@ -87,7 +93,7 @@ export function HomeTab() {
   const handleAddTask = async (type: "personal" | "household") => {
     if (!newLabel.trim() || !householdId) return;
     const userId = type === "personal" ? (user?.id ?? null) : null;
-    await addChore(householdId, newLabel.trim(), false, undefined, toISODate(selectedDate), userId);
+    await addChore(householdId, newLabel.trim(), false, undefined, toDateStr(selectedDate), userId);
     setNewLabel("");
     setAddingTask(null);
   };
@@ -204,7 +210,11 @@ export function HomeTab() {
           {tabs.map(d => {
             const label = tabLabel(d, today);
             const routines = getTodaysRoutines(routineDefinitions, d);
-            const incomplete = routines.filter(r => !completedRoutineIds.has(r.id)).length;
+            let incomplete = routines.filter(r => !completedRoutineIds.has(r.id)).length;
+            if (isSameDay(d, today)) {
+              const ids = new Set(routines.map(r => r.id));
+              incomplete += routineDefinitions.filter(r => overdueIds.has(r.id) && !ids.has(r.id) && !completedRoutineIds.has(r.id)).length;
+            }
             const selected = isSameDay(d, selectedDate);
             return (
               <button
@@ -226,8 +236,10 @@ export function HomeTab() {
         {(["personal", "household"] as const).map(type => {
           const tasks = type === "personal" ? personalTasks : householdTasks;
           const label = type === "personal" ? "personal" : "chores";
-          // 時刻のある家事を時刻順に先に並べる
-          const activeTasks = tasks.filter(r => !r.done).sort(compareByNotifyAt);
+          // 持ち越しを先頭に。その次に、時刻のある家事を時刻順に
+          const activeTasks = tasks
+            .filter(r => !r.done)
+            .sort((a, b) => Number(b.overdue) - Number(a.overdue) || compareByNotifyAt(a, b));
           const doneTasks = tasks.filter(r => r.done);
           return (
             <div key={type} className="bg-muted/40 rounded-2xl px-4 py-3">
@@ -265,7 +277,7 @@ export function HomeTab() {
                     className="w-[15px] h-[15px] rounded border border-border flex-shrink-0 transition-colors hover:border-foreground"
                     aria-label="done"
                   />
-                  <span className="flex-1 text-[13px]">{r.label}</span>
+                  <span className={cn("flex-1 text-[13px]", r.overdue && "text-red-500")}>{r.label}</span>
                   {r.notify_at && (
                     <span className="text-[10px] text-muted-foreground tabular-nums flex-shrink-0">
                       {formatNotifyAt(r.notify_at)}
