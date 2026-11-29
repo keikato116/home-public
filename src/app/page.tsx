@@ -22,6 +22,8 @@ import { initDeepLinkAuth, isNativeApp } from "@/lib/nativeAuth";
 import { hydratePrefs, usePrefsStore } from "@/store/prefsStore";
 import { getPendingJoin, clearPendingJoin, completePendingJoin } from "@/lib/pendingJoin";
 import { reloadAfterMembershipChange } from "@/lib/joinRequests";
+import { notificationsAvailable, notificationPermission, setChoreNotifyEnabled } from "@/lib/notifications";
+import { useTodoStore } from "@/store/todoStore";
 
 function MainApp() {
   const { activeTab, settingsOpen, householdId, accessToken, user, setActiveTab, memberCount } = useAuthStore();
@@ -41,6 +43,23 @@ function MainApp() {
     document.documentElement.classList.add("app-shell");
     return () => document.documentElement.classList.remove("app-shell");
   }, []);
+
+  // 初めて使い始めたとき（入れ直した直後も）に、通知の許可を一度だけ尋ねる。
+  // iOS は一度も尋ねていないアプリを「設定 → 通知」に出さないので、ここで聞かないと
+  // 利用者が自分で許可する場所が無い。許可されたら「この端末で知らせる」もオンにする。
+  // 断られたら iOS はもう聞かせてくれない（状態が prompt に戻らない）ので、二度は出ない。
+  // 課金前の画面（LockedScreen）では聞かない。
+  const canUseApp = !BILLING_ENABLED || entitled === true;
+  useEffect(() => {
+    if (!canUseApp || !householdId || !notificationsAvailable()) return;
+    let cancelled = false;
+    // 起動直後の画面の切り替わりと重ならないよう、少し待ってから
+    const timer = setTimeout(async () => {
+      if (cancelled || (await notificationPermission()) !== "prompt") return;
+      await setChoreNotifyEnabled(true, useTodoStore.getState().routineDefinitions);
+    }, 1500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [canUseApp, householdId]);
 
   // user はトークン更新のたびに新しいオブジェクトになるので、id で見張る
   const userId = user?.id;
