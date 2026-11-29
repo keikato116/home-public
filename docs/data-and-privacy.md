@@ -37,6 +37,7 @@
 | レシピ | recipes | **持ち主本人 + 同じ世帯にいる間だけ相手にも** |
 | 献立 | meal_plans | 世帯（部屋をまたぐ） |
 | 予定 | local_calendar_events, calendar_settings | 世帯（user_id は作成者） |
+| 行事（カレンダーの year） | household_events（名前・種類・時期・URL・メモ） | 世帯。書き込みは有料（`2026-11-30_household_events.sql`） |
 | 割り勘 | split_sessions, split_subscriptions, family_card_totals | 世帯 + **現在の部屋のみ** |
 | 割り勘の設定 | split_settings（締め日・負担比率） | 世帯 |
 | 固定費の項目 | split_utilities（通信・電気など） | 世帯（部屋をまたぐ） |

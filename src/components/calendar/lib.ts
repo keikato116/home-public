@@ -2,7 +2,7 @@ import { CalendarEvent } from "@/types";
 import { GOOGLE_COLOR_HEX } from "@/lib/calendar";
 import { getWeekDays, MONTH_NAMES } from "@/lib/dates";
 
-export type ViewMode = "day" | "week" | "month";
+export type ViewMode = "day" | "week" | "month" | "year";
 
 export function eventColor(event: CalendarEvent): string {
   return event.colorId ? GOOGLE_COLOR_HEX[event.colorId] : "#888888";
@@ -21,6 +21,8 @@ export function getPeriodLabel(viewMode: ViewMode, selectedDate: Date): string {
   if (viewMode === "month") {
     return `${MONTH_NAMES[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
   }
+  // year は行事の一覧（今日から先へ）。期間を前後に動かさない
+  if (viewMode === "year") return "Events";
   const days = getWeekDays(selectedDate);
   const first = days[0];
   const last = days[6];

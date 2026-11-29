@@ -11,6 +11,8 @@ import { MonthGrid } from "./MonthGrid";
 import { WeekStrip } from "./WeekStrip";
 import { WeekAgenda } from "./WeekAgenda";
 import { TaskSection } from "./TaskSection";
+import { YearView } from "./YearView";
+import { useHouseholdEventStore } from "@/store/householdEventStore";
 import { RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { CalendarEvent, isHighlightPlan } from "@/types";
 import { getJapaneseHolidayName } from "@/lib/japaneseHolidays";
@@ -67,6 +69,7 @@ export function CalendarTab() {
   const eventsMap = eventsByDate();
 
   function navigate(direction: 1 | -1) {
+    if (viewMode === "year") return;
     setSelectedDate((prev) => {
       const d = new Date(prev);
       if (viewMode === "day") d.setDate(d.getDate() + direction);
@@ -94,16 +97,22 @@ export function CalendarTab() {
       {/* Header */}
       <div className="px-7 pt-8 pb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <button onClick={() => navigate(-1)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="previous">
+          <button onClick={() => navigate(-1)} aria-label="previous"
+            className={`text-muted-foreground hover:text-foreground transition-colors${viewMode === "year" ? " invisible" : ""}`}>
             <ChevronLeft size={14} />
           </button>
           <span className="text-[13px] tracking-wide">{label}</span>
-          <button onClick={() => navigate(1)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="next">
+          <button onClick={() => navigate(1)} aria-label="next"
+            className={`text-muted-foreground hover:text-foreground transition-colors${viewMode === "year" ? " invisible" : ""}`}>
             <ChevronRight size={14} />
           </button>
         </div>
         <button
-          onClick={() => householdId && load(householdId, null, true)}
+          onClick={() => {
+            if (!householdId) return;
+            if (viewMode === "year") useHouseholdEventStore.getState().load(householdId);
+            else load(householdId, null, true);
+          }}
           className={`text-muted-foreground hover:text-foreground transition-colors${isActive ? " animate-spin" : ""}`}
           aria-label="refresh"
         >
@@ -113,7 +122,7 @@ export function CalendarTab() {
 
       {/* View mode selector */}
       <div className="px-7 pb-3 flex gap-1">
-        {(["day", "week", "month"] as ViewMode[]).map((mode) => (
+        {(["day", "week", "month", "year"] as ViewMode[]).map((mode) => (
           <button key={mode} onClick={() => setViewMode(mode)}
             className={[
               "text-[10px] tracking-widest px-2.5 py-1 rounded transition-colors",
@@ -123,6 +132,9 @@ export function CalendarTab() {
           </button>
         ))}
       </div>
+
+      {/* Year: 行事の一覧（Google の予定は出さない） */}
+      {viewMode === "year" && <YearView />}
 
       {/* Month: full-screen grid — clicking a day drills into day view */}
       {viewMode === "month" && (
