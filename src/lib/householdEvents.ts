@@ -3,7 +3,7 @@
 // 日付はすべて "YYYY-MM-DD" の文字列で比べる（端末の日付。toDateStr と同じ形）。
 // 毎年の行事は、過ぎていたら今年・来年の同じ時期に進めて一覧に出す。
 
-export type EventCategory = "anniversary" | "event" | "shopping" | "house";
+export type EventCategory = "anniversary" | "event" | "shopping" | "house" | "work";
 export type EventStatus = "maybe" | "confirmed";
 export type EventPrecision = "date" | "range" | "part" | "month" | "tbd";
 
@@ -24,13 +24,14 @@ export interface HouseholdEvent {
   created_at: string;
 }
 
-export const CATEGORIES: EventCategory[] = ["anniversary", "event", "shopping", "house"];
+export const CATEGORIES: EventCategory[] = ["anniversary", "event", "shopping", "house", "work"];
 
 export const CATEGORY_COLOR: Record<EventCategory, string> = {
   anniversary: "#e88a9a",
   event: "#6b8fd6",
   shopping: "#e0a84a",
   house: "#6fae7f",
+  work: "#9a8fc9",
 };
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

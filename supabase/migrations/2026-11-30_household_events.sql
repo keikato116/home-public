@@ -20,7 +20,7 @@ create table if not exists public.household_events (
   id           uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households(id) on delete cascade,
   title        text not null check (char_length(btrim(title)) between 1 and 60),
-  category     text not null check (category in ('anniversary', 'event', 'shopping', 'house')),
+  category     text not null check (category in ('anniversary', 'event', 'shopping', 'house', 'work')),
   status       text not null default 'confirmed' check (status in ('maybe', 'confirmed')),
   precision    text not null check (precision in ('date', 'range', 'part', 'month', 'tbd')),
   start_date   date,
