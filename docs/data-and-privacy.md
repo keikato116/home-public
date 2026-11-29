@@ -32,6 +32,7 @@
 | 世帯・メンバー | households, household_members | 自分が属する世帯 |
 | やること | shared_todos | 世帯 |
 | 家事ルーティン | routine_definitions, routine_completions | 世帯（user_id は担当者） |
+| 家事の操作の記録 | chore_events（チェックを付けた・外した・家事を消した人と時刻。180日で消える） | **クライアントからは不可**。DB のトリガーが書き、運営が SQL Editor で見るだけ（`2026-11-29_chore_events.sql`） |
 | 買い物 | shopping_items | 世帯。ただし `user_id` 入りは**本人のみ** |
 | レシピ | recipes | **持ち主本人 + 同じ世帯にいる間だけ相手にも** |
 | 献立 | meal_plans | 世帯（部屋をまたぐ） |
