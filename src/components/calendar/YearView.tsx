@@ -90,7 +90,7 @@ export function YearView() {
   return (
     <div className="flex-1 overflow-y-auto px-7 pb-8">
       {/* 絞り込み: 種類 / 候補・決定 */}
-      <div className="flex gap-0.5 overflow-x-auto pb-1 -mx-1" style={{ scrollbarWidth: "none" }}>
+      <div className="flex flex-wrap gap-y-1 gap-x-0.5 pb-1 -mx-1">
         <FilterChip active={category === "all"} onClick={() => setCategory("all")}>all</FilterChip>
         {CATEGORIES.map((c) => (
           <FilterChip key={c} active={category === c} onClick={() => setCategory(c)}>
