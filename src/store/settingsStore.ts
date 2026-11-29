@@ -16,9 +16,11 @@ interface SettingsState {
   setRoutineNotifyAt: (id: string, notifyAt: string | null) => Promise<void>;
   /** 家事の重さ（1 軽い / 2 普通 / 3 重い）。失敗したら元に戻してエラーを投げる */
   setRoutineWeight: (id: string, weight: number) => Promise<void>;
+  /** 重さ・間隔などをまとめて変える。失敗したら元に戻してエラーを投げる */
+  updateRoutine: (id: string, patch: Partial<Pick<RoutineDefinition, "weight" | "interval_weeks" | "anchor_date">>) => Promise<void>;
 }
 
-export const useSettingsStore = create<SettingsState>((set) => ({
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   routineDefinitions: [],
   loading: false,
 
@@ -41,10 +43,15 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   addRoutine: async (householdId, def) => {
     const supabase = createClient();
     await ensureSession();
-    // 重さが既定（2）なら列を送らない。重さの列を足すマイグレーションの前でも、
-    // 家事の追加が失敗しないように
-    const { weight, ...rest } = def;
-    const row = weight !== undefined && weight !== 2 ? { ...rest, weight } : rest;
+    // 重さ・間隔が既定（普・毎週）なら列を送らない。それらの列を足すマイグレーションの
+    // 前でも、家事の追加が失敗しないように
+    const { weight, interval_weeks, anchor_date, ...rest } = def;
+    const row: Record<string, unknown> = { ...rest };
+    if (weight !== undefined && weight !== 2) row.weight = weight;
+    if (interval_weeks !== undefined && interval_weeks > 1) {
+      row.interval_weeks = interval_weeks;
+      row.anchor_date = anchor_date ?? null;
+    }
     const { data } = await supabase
       .from("routine_definitions")
       .insert({ household_id: householdId, ...row, order: 0 })
@@ -74,21 +81,26 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     }));
   },
 
-  setRoutineWeight: async (id, weight) => {
-    const apply = (w: number | undefined) => {
+  setRoutineWeight: (id, weight) => get().updateRoutine(id, { weight }),
+
+  updateRoutine: async (id, patch) => {
+    const apply = (p: Partial<RoutineDefinition>) => {
       set((s) => ({
-        routineDefinitions: s.routineDefinitions.map((r) => (r.id === id ? { ...r, weight: w } : r)),
+        routineDefinitions: s.routineDefinitions.map((r) => (r.id === id ? { ...r, ...p } : r)),
       }));
-      // ホームの分担の計算は todoStore の一覧を見るので、そちらも合わせる
+      // ホーム（todoStore）も同じ行を持っているので合わせる
       useTodoStore.setState((s) => ({
-        routineDefinitions: s.routineDefinitions.map((r) => (r.id === id ? { ...r, weight: w } : r)),
+        routineDefinitions: s.routineDefinitions.map((r) => (r.id === id ? { ...r, ...p } : r)),
       }));
     };
-    const before = useSettingsStore.getState().routineDefinitions.find((r) => r.id === id)?.weight;
-    apply(weight);  // 先に画面へ
+    const current = get().routineDefinitions.find((r) => r.id === id);
+    const before = Object.fromEntries(
+      Object.keys(patch).map((k) => [k, current?.[k as keyof RoutineDefinition]])
+    ) as Partial<RoutineDefinition>;
+    apply(patch);  // 先に画面へ
     const supabase = createClient();
     await ensureSession();
-    const { error } = await supabase.from("routine_definitions").update({ weight }).eq("id", id);
+    const { error } = await supabase.from("routine_definitions").update(patch).eq("id", id);
     if (error) {
       apply(before);
       throw error;

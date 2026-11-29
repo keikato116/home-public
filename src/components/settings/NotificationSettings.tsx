@@ -29,9 +29,12 @@ import {
 
 const DAY_LABEL = ["日", "月", "火", "水", "木", "金", "土"];
 
-function whenLabel(r: { frequency: string; day_of_week: number | null; day_of_month: number | null }) {
+function whenLabel(r: { frequency: string; day_of_week: number | null; day_of_month: number | null; interval_weeks?: number }) {
   if (r.frequency === "daily") return "毎日";
-  if (r.frequency === "weekly") return `毎週${DAY_LABEL[r.day_of_week ?? 0]}`;
+  if (r.frequency === "weekly") {
+    const n = r.interval_weeks ?? 1;
+    return n > 1 ? `${n}週ごと${DAY_LABEL[r.day_of_week ?? 0]}` : `毎週${DAY_LABEL[r.day_of_week ?? 0]}`;
+  }
   if (r.frequency === "monthly") return `毎月${r.day_of_month}日`;
   return "一度だけ";
 }

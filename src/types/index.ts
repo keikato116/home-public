@@ -18,6 +18,10 @@ export interface RoutineDefinition {
   notify_at: string | null;
   /** 家事の重さ。1 軽い / 2 普通 / 3 重い。マイグレーション前の行には無い（2 として扱う） */
   weight?: number;
+  /** 毎週の家事を何週に1回にするか（既定 1 = 毎週）。マイグレーション前の行には無い */
+  interval_weeks?: number;
+  /** N週に1回の家事が出る日の1つ。ここから N 週ごとに出る */
+  anchor_date?: string | null;
   order: number;
 }
 

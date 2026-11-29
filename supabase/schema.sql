@@ -62,6 +62,9 @@ create table public.routine_definitions (
   notify_at    time,
   -- 分担の見える化で使う家事の重さ（1 軽い / 2 普通 / 3 重い）
   weight       smallint not null default 2 check (weight between 1 and 3),
+  -- 毎週の家事を何週に1回にするか（1 = 毎週）と、数え始めの日
+  interval_weeks smallint not null default 1 check (interval_weeks between 1 and 8),
+  anchor_date  date,
   "order"      integer not null default 0,
   created_at   timestamptz default now()
 );
