@@ -18,6 +18,8 @@ interface State {
   /** 失敗したら理由を返す。成功なら null */
   save: (householdId: string, input: EventInput, id?: string) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
+  /** maybe ⇄ confirmed をその場で切り替える（一覧の ● を押したとき）。失敗したら元に戻す */
+  setStatus: (id: string, status: HouseholdEvent["status"]) => Promise<string | null>;
 }
 
 const COLUMNS = "id, household_id, title, category, status, precision, start_date, end_date, part, yearly, url, memo, created_at";
@@ -67,6 +69,22 @@ export const useHouseholdEventStore = create<State>((set, get) => ({
     set({
       events: id ? get().events.map((e) => (e.id === id ? saved : e)) : [...get().events, saved],
     });
+    return null;
+  },
+
+  setStatus: async (id, status) => {
+    const before = get().events.find((e) => e.id === id)?.status;
+    const apply = (st: HouseholdEvent["status"]) =>
+      set({ events: get().events.map((e) => (e.id === id ? { ...e, status: st } : e)) });
+    apply(status);  // 先に画面へ
+    const supabase = createClient();
+    await ensureSession();
+    const { error } = await supabase.from("household_events")
+      .update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) {
+      if (before) apply(before);
+      return messageFor(error);
+    }
     return null;
   },
 

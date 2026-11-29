@@ -40,16 +40,34 @@ function SectionHeader({ children }: { children: React.ReactNode }) {
   );
 }
 
-function EventRow({ o, onOpen, muted }: { o: Occurrence; onOpen: () => void; muted?: boolean }) {
+// 行頭の ● で maybe ⇄ confirmed を切り替える。塗りつぶし = confirmed、輪 = maybe。
+// 押せる範囲を広げるため、点のまわりに余白を持たせたボタンにしてある。
+function EventRow({ o, onOpen, onToggle, muted }: {
+  o: Occurrence; onOpen: () => void; onToggle: () => void; muted?: boolean;
+}) {
   const e = o.event;
   const link = safeExternalUrl(e.url);
   const label = dateLabel(o);
+  const maybe = e.status === "maybe";
+  const color = CATEGORY_COLOR[e.category];
   return (
-    <div
-      className={cn("flex items-center gap-3 py-2.5 border-b border-border/40", (e.status === "maybe" || muted) && "opacity-45")}
-    >
-      <button type="button" onClick={onOpen} className="flex-1 min-w-0 flex items-center gap-3 text-left">
-        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: CATEGORY_COLOR[e.category] }} />
+    <div className="flex items-center gap-1.5 border-b border-border/40">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={maybe ? "mark as confirmed" : "mark as maybe"}
+        className="p-2 -ml-2 flex-shrink-0"
+      >
+        <span
+          className="block w-2 h-2 rounded-full"
+          style={maybe ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: color }}
+        />
+      </button>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn("flex-1 min-w-0 flex items-center gap-3 py-2.5 text-left", (maybe || muted) && "opacity-45")}
+      >
         {label && (
           <span className="text-[11px] text-muted-foreground tabular-nums w-[5.5rem] flex-shrink-0">{label}</span>
         )}
@@ -57,7 +75,7 @@ function EventRow({ o, onOpen, muted }: { o: Occurrence; onOpen: () => void; mut
       </button>
       {link && (
         <a href={link} target="_blank" rel="noopener noreferrer" aria-label="open link"
-          className="text-muted-foreground p-1 -m-1 flex-shrink-0">
+          className={cn("text-muted-foreground p-1 -m-1 flex-shrink-0", (maybe || muted) && "opacity-45")}>
           <ExternalLink size={12} />
         </a>
       )}
@@ -67,7 +85,8 @@ function EventRow({ o, onOpen, muted }: { o: Occurrence; onOpen: () => void; mut
 
 export function YearView() {
   const householdId = useAuthStore((s) => s.householdId);
-  const { events, loaded, error, load, save, remove } = useHouseholdEventStore();
+  const { events, loaded, error, load, save, remove, setStatus: setEventStatus } = useHouseholdEventStore();
+  const [toggleError, setToggleError] = useState<string | null>(null);
   const [category, setCategory] = useState<EventCategory | "all">("all");
   const [status, setStatus] = useState<EventStatus | "all">("all");
   const [editing, setEditing] = useState<HouseholdEvent | "new" | null>(null);
@@ -85,6 +104,11 @@ export function YearView() {
   }, [events, category, status, today]);
 
   const open = (e: HouseholdEvent) => setEditing(e);
+  const toggle = async (e: HouseholdEvent) => {
+    setToggleError(null);
+    const failed = await setEventStatus(e.id, e.status === "maybe" ? "confirmed" : "maybe");
+    if (failed) setToggleError(failed);
+  };
   const empty = list.upcoming.length === 0 && list.tbd.length === 0 && list.past.length === 0;
 
   return (
@@ -108,6 +132,7 @@ export function YearView() {
       </div>
 
       {error && <p className="text-[11px] text-muted-foreground pt-4">{error}</p>}
+      {toggleError && <p className="text-[11px] text-red-500 pt-2">{toggleError}</p>}
       {!loaded && <p className="text-[11px] text-muted-foreground pt-4">loading...</p>}
       {loaded && !error && empty && (
         <p className="text-[11px] text-muted-foreground pt-6">no events yet</p>
@@ -116,14 +141,14 @@ export function YearView() {
       {list.upcoming.map((g) => (
         <div key={g.key}>
           <SectionHeader>{g.label}</SectionHeader>
-          {g.items.map((o) => <EventRow key={o.event.id} o={o} onOpen={() => open(o.event)} />)}
+          {g.items.map((o) => <EventRow key={o.event.id} o={o} onOpen={() => open(o.event)} onToggle={() => toggle(o.event)} />)}
         </div>
       ))}
 
       {list.tbd.length > 0 && (
         <div>
           <SectionHeader>TBD</SectionHeader>
-          {list.tbd.map((o) => <EventRow key={o.event.id} o={o} onOpen={() => open(o.event)} />)}
+          {list.tbd.map((o) => <EventRow key={o.event.id} o={o} onOpen={() => open(o.event)} onToggle={() => toggle(o.event)} />)}
         </div>
       )}
 
@@ -143,7 +168,7 @@ export function YearView() {
             className="text-[10px] tracking-widest text-muted-foreground">
             past {showPast ? "▾" : "▸"}
           </button>
-          {showPast && list.past.map((o) => <EventRow key={o.event.id} o={o} muted onOpen={() => open(o.event)} />)}
+          {showPast && list.past.map((o) => <EventRow key={o.event.id} o={o} muted onOpen={() => open(o.event)} onToggle={() => toggle(o.event)} />)}
         </div>
       )}
 
