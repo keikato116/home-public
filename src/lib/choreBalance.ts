@@ -2,7 +2,7 @@
 //
 // 数えるのは、ホームの CHORES 欄に出る家事（担当者のいない家事、user_id が空）だけ。
 // 担当者のいる家事（PERSONAL）はその人の仕事なので比べない。
-// 点数は「チェックした回数 × 家事の重さ」（重さは 1 軽い / 2 普通 / 3 重い。無ければ 2）。
+// 点数は「チェックした回数 × 家事の重さ」（重さは 1 軽い / 2 普通 / 3 重い。無ければ 2。0 = 無 は数えない）。
 // 記録されるのは「チェックした人」なので、代わりにチェックした分はチェックした人に入る。
 
 export interface BalanceDef {
@@ -39,8 +39,9 @@ export interface ChoreBalance {
   chores: ChoreRow[];
 }
 
+/** 重さ。0（無）は分担に数えない。無い・おかしな値は 2（普） */
 export const weightOf = (def: { weight?: number }) =>
-  def.weight === 1 || def.weight === 3 ? def.weight : 2;
+  def.weight === 0 || def.weight === 1 || def.weight === 3 ? def.weight : 2;
 
 /** "YYYY-MM-01"（今月の初日）と先月の初日。端末の日付で決める */
 export function monthStarts(now: Date): { thisStart: string; prevStart: string } {
@@ -75,6 +76,7 @@ export function computeChoreBalance(
     // 世帯を抜けた人・消えたアカウントの分は数えない
     if (!def || !c.completed_by || !memberIds.includes(c.completed_by)) continue;
     const w = weightOf(def);
+    if (w === 0) continue;  // 無（精算など）は数えない
     if (c.completed_on >= thisStart) {
       thisMonth.points[c.completed_by] += w;
       thisMonth.total += w;

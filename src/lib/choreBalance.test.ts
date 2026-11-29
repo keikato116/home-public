@@ -8,6 +8,7 @@ const defs = [
   { id: "bath", label: "風呂掃除", user_id: null, weight: 3 },
   { id: "dish", label: "食器洗い", user_id: null, weight: 1 },
   { id: "mine", label: "自分の担当", user_id: A },
+  { id: "settle", label: "精算", user_id: null, weight: 0 },
 ];
 const c = (definition_id: string, completed_by: string | null, completed_on: string) =>
   ({ definition_id, completed_by, completed_on });
@@ -27,6 +28,7 @@ describe("computeChoreBalance", () => {
       c("bath", B, "2026-11-03"),                                 // 1 × 3 = 3
       c("dish", B, "2026-11-04"),                                 // 1 × 1 = 1
       c("mine", A, "2026-11-05"),                                 // 数えない
+      c("settle", A, "2026-11-15"),                               // 重さ 無 は数えない
     ], [A, B], thisStart, prevStart);
     expect(r.thisMonth.points).toEqual({ a: 4, b: 4 });
     expect(r.thisMonth.total).toBe(8);

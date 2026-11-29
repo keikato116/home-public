@@ -39,3 +39,22 @@ describe("N週に1回の家事", () => {
     expect(toDateStr(nextWeeklyDate(def({}), day("2026-12-06")))).toBe("2026-12-12");
   });
 });
+
+describe("毎月の家事", () => {
+  const settle = def({ frequency: "monthly", day_of_week: null, day_of_month: 15 });
+  const endOfMonth = def({ frequency: "monthly", day_of_week: null, day_of_month: 31 });
+
+  it("その日に出て、無い日（31日など）は月末に出る", () => {
+    expect(getTodaysRoutines([settle], day("2026-12-15"))).toHaveLength(1);
+    expect(getTodaysRoutines([settle], day("2026-12-16"))).toHaveLength(0);
+    expect(getTodaysRoutines([endOfMonth], day("2027-02-28"))).toHaveLength(1);
+    expect(getTodaysRoutines([endOfMonth], day("2026-12-31"))).toHaveLength(1);
+  });
+
+  it("直前に出た日（持ち越しの判定）", () => {
+    expect(getLastScheduledDate(settle, day("2026-12-20"))).toBe("2026-12-15");
+    expect(getLastScheduledDate(settle, day("2026-12-10"))).toBe("2026-11-15");
+    expect(getLastScheduledDate(settle, day("2026-12-15"))).toBeNull();
+    expect(getLastScheduledDate(endOfMonth, day("2027-03-05"))).toBe("2027-02-28");
+  });
+});

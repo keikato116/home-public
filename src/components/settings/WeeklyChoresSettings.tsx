@@ -8,6 +8,7 @@ import { compareByNotifyAt, formatNotifyAt, syncChoreNotifications } from "@/lib
 import { intervalOf, nextWeeklyDate } from "@/lib/routine";
 import { toDateStr } from "@/lib/dates";
 import type { RoutineDefinition } from "@/types";
+import { WeightChip } from "./WeightChip";
 
 const DAYS = [
   { label: "Mon", value: 1 },
@@ -31,31 +32,6 @@ const PRESET: { day: number; label: string }[] = [
 
 // 家事ごとの時刻は notify_at（世帯で共有）。下の NOTIFICATION の時刻と同じ値で、
 // どちらで変えても同じになる。時刻を入れた家事は、通知をオンにしている端末で鳴る。
-
-// 家事の重さ（1 軽い / 2 普通 / 3 重い）。ホームの「今月の分担」の点数に使う。
-// 行に余裕が無いので、1文字のボタンを押すたびに 普 → 重 → 軽 → 普 と切り替える。
-const WEIGHT_LABEL: Record<number, string> = { 1: "軽", 2: "普", 3: "重" };
-const nextWeight = (w: number) => (w === 2 ? 3 : w === 3 ? 1 : 2);
-
-function WeightChip({ weight, onChange, label }: { weight: number; onChange: (w: number) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(nextWeight(weight))}
-      aria-label={`${label}の重さ: ${WEIGHT_LABEL[weight]}`}
-      className={
-        "w-6 h-6 flex-shrink-0 rounded border text-[11px] leading-none transition-colors " +
-        (weight === 3
-          ? "bg-foreground text-background border-foreground"
-          : weight === 1
-            ? "border-border/50 text-muted-foreground/60"
-            : "border-border text-foreground")
-      }
-    >
-      {WEIGHT_LABEL[weight]}
-    </button>
-  );
-}
 
 // 何週に1回か。押すたびに 1w → 2w → 3w → 4w → 1w。既定は毎週（1w）。
 // 2週以上にしたときは、次に来るその曜日から数え始める。どの週にするかは「next」を押して1週ずらす。
@@ -207,8 +183,8 @@ export function WeeklyChoresSettings() {
         </button>
       </div>
       <p className="text-[10px] text-muted-foreground/70 leading-relaxed mb-1">
-        every 1w は何週に1回か、軽・普・重 は家事の重さです（どちらも押すと切り替わります）。
-        重さはホームの「今月の分担」の点数に使います。
+        every 1w は何週に1回か、軽・普・重・無 は家事の重さです（どちらも押すと切り替わります）。
+        重さはホームの「今月の分担」の点数に使い、無 は数えません。
       </p>
       {weightError && <p className="text-[11px] text-red-500 mb-1">{weightError}</p>}
       <div className="space-y-0">

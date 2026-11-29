@@ -36,6 +36,12 @@ export function nextWeeklyDate(def: Pick<RoutineDefinition, "day_of_week" | "int
   return d;
 }
 
+/** 毎月の家事が、その月の何日に出るか。31日などその月に無い日は、月末に出す */
+export function monthlyDay(def: Pick<RoutineDefinition, "day_of_month">, year: number, month: number): number {
+  const last = new Date(year, month + 1, 0).getDate();
+  return Math.min(def.day_of_month ?? 1, last);
+}
+
 export function getTodaysRoutines(
   definitions: RoutineDefinition[],
   today: Date
@@ -47,7 +53,7 @@ export function getTodaysRoutines(
   return definitions.filter((def) => {
     if (def.frequency === "daily") return true;
     if (def.frequency === "weekly") return def.day_of_week === dayOfWeek && isOnCycle(def, today);
-    if (def.frequency === "monthly") return def.day_of_month === dayOfMonth;
+    if (def.frequency === "monthly") return monthlyDay(def, today.getFullYear(), today.getMonth()) === dayOfMonth;
     if (def.frequency === "once") return def.due_date === todayStr;
     return false;
   });
@@ -70,12 +76,13 @@ export function getLastScheduledDate(def: RoutineDefinition, today: Date): strin
     return toDateStr(d);
   }
   if (def.frequency === "monthly" && def.day_of_month != null) {
+    const y = today.getFullYear();
+    const m = today.getMonth();
     const dom = today.getDate();
-    if (dom === def.day_of_month) return null;
-    if (dom > def.day_of_month) {
-      return toDateStr(new Date(today.getFullYear(), today.getMonth(), def.day_of_month));
-    }
-    return toDateStr(new Date(today.getFullYear(), today.getMonth() - 1, def.day_of_month));
+    const thisMonth = monthlyDay(def, y, m);
+    if (dom === thisMonth) return null;
+    if (dom > thisMonth) return toDateStr(new Date(y, m, thisMonth));
+    return toDateStr(new Date(y, m - 1, monthlyDay(def, y, m - 1)));
   }
   return null;
 }
