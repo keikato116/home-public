@@ -37,7 +37,6 @@ export function HomeTab() {
   const {
     load, subscribeRealtime,
     routineDefinitions, completedRoutineIds, completedByMap, memberNameMap, overdueIds,
-    urgentTodos, toggleUrgentTodo, addUrgentTodo,
     markRoutineDone, markRoutineUndone, addChore,
   } = useTodoStore();
 
@@ -45,8 +44,6 @@ export function HomeTab() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [addingTask, setAddingTask] = useState<"personal" | "household" | null>(null);
   const [newLabel, setNewLabel] = useState("");
-  const [addingImportant, setAddingImportant] = useState(false);
-  const [newImportantLabel, setNewImportantLabel] = useState("");
 
   useEffect(() => {
     if (!householdId) return;
@@ -99,13 +96,6 @@ export function HomeTab() {
     setAddingTask(null);
   };
 
-  const handleAddImportant = async () => {
-    if (!newImportantLabel.trim() || !householdId || !user) return;
-    await addUrgentTodo(householdId, newImportantLabel.trim(), user.id);
-    setNewImportantLabel("");
-    setAddingImportant(false);
-  };
-
   return (
     <div className="flex flex-col h-full bg-background">
       {/* Header */}
@@ -132,65 +122,6 @@ export function HomeTab() {
 
         {/* Apple などで登録して Google 未連携の人にだけ出る */}
         <ConnectCalendarPrompt />
-
-        {/* Shared todo card */}
-        <div className="bg-muted/40 rounded-2xl px-5 py-4">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-[9px] tracking-[0.3em] text-muted-foreground uppercase">shared</p>
-            {!addingImportant && (
-              <button
-                onClick={() => setAddingImportant(true)}
-                className="text-[10px] text-muted-foreground tracking-wider"
-              >
-                + add
-              </button>
-            )}
-          </div>
-          {urgentTodos.length === 0 && !addingImportant && (
-            <p className="text-[11px] text-muted-foreground">-</p>
-          )}
-          {urgentTodos.filter(t => !t.done).map(t => (
-            <div key={t.id} className="flex items-center gap-3 py-1.5">
-              <button
-                onClick={() => toggleUrgentTodo(t.id, true)}
-                className="w-[18px] h-[18px] rounded border border-border flex-shrink-0"
-                aria-label="complete"
-              />
-              <span className="flex-1 text-[14px]">{t.label}</span>
-            </div>
-          ))}
-          {urgentTodos.filter(t => t.done).length > 0 && (
-            <div className={cn("space-y-0", urgentTodos.some(t => !t.done) && "mt-1 pt-1 border-t border-border/20")}>
-              {urgentTodos.filter(t => t.done).map(t => (
-                <div key={t.id} className="flex items-center gap-3 py-1.5 opacity-40">
-                  <button
-                    onClick={() => toggleUrgentTodo(t.id, false)}
-                    className="w-[18px] h-[18px] rounded border border-foreground bg-foreground flex-shrink-0"
-                    aria-label="undo"
-                  />
-                  <span className="flex-1 text-[13px] line-through">{t.label}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {addingImportant && (
-            <div className="flex items-center gap-3 py-1.5">
-              <span className="w-[18px] h-[18px] rounded border border-border flex-shrink-0" />
-              <input
-                autoFocus
-                value={newImportantLabel}
-                onChange={e => setNewImportantLabel(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === "Enter") handleAddImportant();
-                  if (e.key === "Escape") { setAddingImportant(false); setNewImportantLabel(""); }
-                }}
-                onBlur={handleAddImportant}
-                placeholder="new task"
-                className="flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
-              />
-            </div>
-          )}
-        </div>
 
         {/* Date tabs */}
         <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
