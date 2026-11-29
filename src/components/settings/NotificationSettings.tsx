@@ -136,6 +136,13 @@ export function NotificationSettings() {
         </p>
       )}
 
+      {/* まだ一度も聞いていない（入れ直した直後など）。この間は iOS の設定にアプリが出てこない */}
+      {canNotify && permission === "prompt" && !enabled && (
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          チェックを入れると、iPhone が通知を許可するか尋ねます。
+        </p>
+      )}
+
       {canNotify && permission === "unavailable" && (
         <p className="text-[11px] text-red-500 leading-relaxed">
           このバージョンのアプリは通知に対応していません。更新をお待ちください。

@@ -139,6 +139,9 @@ const CALL_TIMEOUT_MS = 8_000;
  * 通知の状態。"denied" と "unavailable" は画面上の見え方が同じ（チェックが入らない）
  * ぶん、区別できないと原因にたどり着けないので分けてある。
  *
+ *   prompt      … まだ一度も聞いていない（入れたばかり・入れ直した直後）。
+ *                 この間は iOS の「設定 → 通知」にアプリが出てこない。
+ *                 チェックを押せば iOS が許可を尋ねる。「設定から許可して」と出すと行き止まりになる
  *   denied      … 利用者が断った。iOS は一度断られると二度と聞かないので、
  *                 設定アプリから手で許可してもらうしかない
  *   unavailable … プラグインのネイティブ側がアプリに入っていない。
@@ -146,7 +149,7 @@ const CALL_TIMEOUT_MS = 8_000;
  *                 この状態では iOS の設定にアプリの「通知」の行すら出ない
  *                 （OS に一度も許可を求めていないため）
  */
-export type NotifyPermission = "granted" | "denied" | "unavailable";
+export type NotifyPermission = "granted" | "prompt" | "denied" | "unavailable";
 
 /**
  * 通知の許可を求める。すでに許可済みなら何も出ない。
@@ -335,7 +338,9 @@ export async function notificationPermission(): Promise<NotifyPermission> {
       LocalNotifications.checkPermissions(), CALL_TIMEOUT_MS, "checkPermissions"
     );
     lastError = null;
-    return perm.display === "granted" ? "granted" : "denied";
+    if (perm.display === "granted") return "granted";
+    // まだ聞いていない（"prompt" / "prompt-with-rationale"）。断られたのとは別に扱う
+    return perm.display.startsWith("prompt") ? "prompt" : "denied";
   } catch (e) {
     recordError("checkPermissions", e);
     return "unavailable";
