@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useForegroundRefresh } from "@/hooks/useForegroundRefresh";
 import { useSplitStore } from "@/store/splitStore";
 import { useAuthStore } from "@/store/authStore";
+import { useTodoStore } from "@/store/todoStore";
 import { SplitSession } from "@/types";
 import { ChevronLeft, ChevronRight, Plus, X, Pencil, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,12 @@ export function SplitTab() {
   const [subCard, setSubCard] = useState<"mine" | "family">("mine");
 
   const period = getBillingPeriod(viewYear, viewMonth, closingDay);
+
+  // 精算日: 毎月の家事のうち、名前に「精算」が入っているもの
+  const setSettingsOpen = useAuthStore((s) => s.setSettingsOpen);
+  const settleDay = useTodoStore((s) =>
+    s.routineDefinitions.find((r) => r.frequency === "monthly" && /精算|settle/i.test(r.label))?.day_of_month ?? null
+  );
 
   const refresh = useCallback(() => {
     if (householdId) load(householdId, period.from, period.to, viewYear, viewMonth);
@@ -236,6 +243,18 @@ export function SplitTab() {
             </button>
           )}
         </div>
+
+        {/* 精算日。設定の MONTHLY CHORES に入れた「精算」の日を出す（日を持つのはそちらだけ）。
+            押すと設定を開く。通知・ホームへの表示・持ち越しは家事として動く */}
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="flex items-center gap-1 text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+          aria-label="精算日を設定で変える"
+        >
+          <span className="text-[9px] tracking-wider">settle:</span>
+          <span className="text-[9px]">{settleDay ? `${settleDay}日` : "未設定"}</span>
+          <ChevronRight size={9} />
+        </button>
       </div>
 
       {/* Summary card */}
