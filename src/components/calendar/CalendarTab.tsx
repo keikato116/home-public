@@ -9,7 +9,6 @@ import { useMealPlanStore } from "@/store/mealPlanStore";
 import { ScheduleTimeline } from "./ScheduleTimeline";
 import { MonthGrid } from "./MonthGrid";
 import { WeekStrip } from "./WeekStrip";
-import { WeekAgenda } from "./WeekAgenda";
 import { TaskSection } from "./TaskSection";
 import { YearView } from "./YearView";
 import { useHouseholdEventStore } from "@/store/householdEventStore";
@@ -73,7 +72,6 @@ export function CalendarTab() {
     setSelectedDate((prev) => {
       const d = new Date(prev);
       if (viewMode === "day") d.setDate(d.getDate() + direction);
-      else if (viewMode === "week") d.setDate(d.getDate() + direction * 7);
       else d.setMonth(d.getMonth() + direction);
       return d;
     });
@@ -122,7 +120,7 @@ export function CalendarTab() {
 
       {/* View mode selector */}
       <div className="px-7 pb-3 flex gap-1">
-        {(["day", "week", "month", "year"] as ViewMode[]).map((mode) => (
+        {(["day", "month", "year"] as ViewMode[]).map((mode) => (
           <button key={mode} onClick={() => setViewMode(mode)}
             className={[
               "text-[10px] tracking-widest px-2.5 py-1 rounded transition-colors",
@@ -163,7 +161,7 @@ export function CalendarTab() {
       )}
 
       {/* Day / week: week strip + scrollable content */}
-      {(viewMode === "week" || viewMode === "day") && (
+      {viewMode === "day" && (
         <>
           <WeekStrip weekDays={weekDays} selectedDate={selectedDate} today={today}
             eventsMap={eventsMap} onSelect={setSelectedDate} />
@@ -189,10 +187,6 @@ export function CalendarTab() {
             )}
             {loading && <p className="text-[11px] text-muted-foreground">loading...</p>}
 
-            {!loading && viewMode === "week" && (
-              <WeekAgenda weekDays={weekDays} eventsMap={eventsMap}
-                currentUserId={currentUserId} today={today} onDelete={deleteLocalEvent} />
-            )}
             {!loading && viewMode === "day" && (() => {
               const localTasks = dayEvents.filter(e => e.isLocal && e.ownerId === currentUserId);
               const timedLocalTasks = localTasks.filter(e => !!e.start.dateTime);
