@@ -129,10 +129,6 @@ export function ChoreBalanceBar() {
               <span className="w-[5.5rem] pl-2 truncate">{names[1]}</span>
             </div>
           )}
-          <p className="text-[10px] text-muted-foreground/70 leading-relaxed pt-1">
-            割合は「回数 × 家事の重さ」（軽1・普2・重3。設定の WEEKLY CHORES で変えられます）。
-            担当者のいる家事（PERSONAL）は数えません。
-          </p>
         </div>
       )}
     </div>
