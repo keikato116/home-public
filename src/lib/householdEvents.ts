@@ -26,6 +26,15 @@ export interface HouseholdEvent {
 
 export const CATEGORIES: EventCategory[] = ["anniversary", "event", "shopping", "house", "work"];
 
+/** 画面に出す名前。1行に収まるよう短い普通の言葉にしてある（DB の値は変えない） */
+export const CATEGORY_LABEL: Record<EventCategory, string> = {
+  anniversary: "special",
+  event: "event",
+  shopping: "shop",
+  house: "house",
+  work: "work",
+};
+
 export const CATEGORY_COLOR: Record<EventCategory, string> = {
   anniversary: "#e88a9a",
   event: "#6b8fd6",

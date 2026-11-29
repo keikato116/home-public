@@ -8,7 +8,7 @@ import { safeExternalUrl } from "@/lib/recipeSteps";
 import { useAuthStore } from "@/store/authStore";
 import { useHouseholdEventStore } from "@/store/householdEventStore";
 import {
-  buildEventList, dateLabel, CATEGORIES, CATEGORY_COLOR,
+  buildEventList, dateLabel, CATEGORIES, CATEGORY_COLOR, CATEGORY_LABEL,
   type EventCategory, type EventStatus, type HouseholdEvent, type Occurrence,
 } from "@/lib/householdEvents";
 import { EventSheet } from "./EventSheet";
@@ -96,7 +96,7 @@ export function YearView() {
           <FilterChip key={c} active={category === c} onClick={() => setCategory(c)}>
             <span className="inline-flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: CATEGORY_COLOR[c] }} />
-              {c}
+              {CATEGORY_LABEL[c]}
             </span>
           </FilterChip>
         ))}

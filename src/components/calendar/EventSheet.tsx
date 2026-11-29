@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toDateStr } from "@/lib/dates";
 import {
-  CATEGORIES, CATEGORY_COLOR, validateEvent,
+  CATEGORIES, CATEGORY_COLOR, CATEGORY_LABEL, validateEvent,
   type EventCategory, type EventPrecision, type EventStatus, type HouseholdEvent,
 } from "@/lib/householdEvents";
 import type { EventInput } from "@/store/householdEventStore";
@@ -170,7 +170,7 @@ export function EventSheet({ initial, onSave, onDelete, onClose }: {
                 <Chip key={c} active={category === c} onClick={() => setCategory(c)}>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full" style={{ background: CATEGORY_COLOR[c] }} />
-                    {c}
+                    {CATEGORY_LABEL[c]}
                   </span>
                 </Chip>
               ))}
