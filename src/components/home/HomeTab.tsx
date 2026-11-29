@@ -37,8 +37,8 @@ export function HomeTab() {
   const {
     load, subscribeRealtime,
     routineDefinitions, completedRoutineIds, completedByMap, memberNameMap, overdueIds,
-    urgentTodos, toggleUrgentTodo, addUrgentTodo, deleteUrgentTodo,
-    markRoutineDone, markRoutineUndone, addChore, deleteChore,
+    urgentTodos, toggleUrgentTodo, addUrgentTodo,
+    markRoutineDone, markRoutineUndone, addChore,
   } = useTodoStore();
 
   const today = useRef(getJSTToday()).current;
@@ -157,13 +157,6 @@ export function HomeTab() {
                 aria-label="complete"
               />
               <span className="flex-1 text-[14px]">{t.label}</span>
-              <button
-                onClick={() => deleteUrgentTodo(t.id)}
-                className="text-muted-foreground/50 hover:text-muted-foreground transition-colors flex-shrink-0 text-[14px] leading-none"
-                aria-label="delete"
-              >
-                ×
-              </button>
             </div>
           ))}
           {urgentTodos.filter(t => t.done).length > 0 && (
@@ -176,13 +169,6 @@ export function HomeTab() {
                     aria-label="undo"
                   />
                   <span className="flex-1 text-[13px] line-through">{t.label}</span>
-                  <button
-                    onClick={() => deleteUrgentTodo(t.id)}
-                    className="text-muted-foreground/50 hover:text-muted-foreground transition-colors flex-shrink-0 text-[14px] leading-none"
-                    aria-label="delete"
-                  >
-                    ×
-                  </button>
                 </div>
               ))}
             </div>
@@ -284,13 +270,8 @@ export function HomeTab() {
                       {formatNotifyAt(r.notify_at)}
                     </span>
                   )}
-                  <button
-                    onClick={() => deleteChore(r.id)}
-                    className="text-muted-foreground/50 hover:text-muted-foreground transition-colors flex-shrink-0 text-[14px] leading-none"
-                    aria-label="delete"
-                  >
-                    ×
-                  </button>
+                  {/* 削除（×）はホームに置かない。毎週の家事が丸ごと消え、チェックの記録まで消えるため。
+                      家事を消すのは設定の WEEKLY CHORES から */}
                 </div>
               ))}
               {activeTasks.length === 0 && doneTasks.length === 0 && addingTask !== type && (
