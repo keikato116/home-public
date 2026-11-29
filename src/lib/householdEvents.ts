@@ -28,7 +28,7 @@ export const CATEGORIES: EventCategory[] = ["anniversary", "event", "shopping", 
 
 /** 画面に出す名前。1行に収まるよう短い普通の言葉にしてある（DB の値は変えない） */
 export const CATEGORY_LABEL: Record<EventCategory, string> = {
-  anniversary: "special",
+  anniversary: "anniv",
   event: "event",
   shopping: "shop",
   house: "house",
