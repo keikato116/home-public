@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useAuthStore } from "@/store/authStore";
 import { useReferralStore, REDEEM_MESSAGE } from "@/store/referralStore";
+import { getPendingJoin } from "@/lib/pendingJoin";
 import { HouseholdSetup } from "./HouseholdSetup";
 import { NameSetup } from "./NameSetup";
 import { cn } from "@/lib/utils";
@@ -76,8 +76,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
 }
 
 function ReferralStep() {
-  const user = useAuthStore((s) => s.user);
-  const { redeem, skip } = useReferralStore();
+  const { redeem } = useReferralStore();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,16 +87,19 @@ function ReferralStep() {
     if (busy || code.trim().length < 6) return;
     setBusy(true);
     setError(null);
-    const result = await redeem(code.trim().toUpperCase());
+    // 相手の招待コードで参加しようとしている場合は一緒に送る（相手のコードは紹介に使えない）
+    const result = await redeem(code.trim().toUpperCase(), getPendingJoin());
     setBusy(false);
     if (result === "ok") setDone(true);
     else setError(REDEEM_MESSAGE[result]);
   };
 
-  // 入れた・持っていない、のどちらかで次（加入の画面）へ。page.tsx が status / skip を見て進める
+  // 入れた・持っていない、のどちらかで次（加入の画面）へ。「入れられない」にすると page.tsx が
+  // 最初の設定の印を下ろして進める
   const next = () => {
-    if (user) skip(user.id);
-    useReferralStore.setState((s) => ({ status: s.status ? { ...s.status, eligible: false } : s.status }));
+    useReferralStore.setState((s) => ({
+      status: { ...(s.status ?? { code: null, redeemed: false, referred_count: 0 }), eligible: false },
+    }));
   };
 
   return (
@@ -107,8 +109,8 @@ function ReferralStep() {
           <p className="text-[10px] tracking-widest text-muted-foreground uppercase">referral</p>
           <h1 className="text-2xl tracking-wide">紹介コードを<br />持っていますか？</h1>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            ほかのカップルから紹介された場合は、コードを入れてください。加入すると、あなたと紹介してくれた人の両方に
-            1ヶ月分の無料期間が付きます。
+            ほかのカップルから紹介された場合は、コードを入れてください。加入して1週間たつと、あなたと紹介してくれた人の
+            両方に1ヶ月分の無料期間が付きます。コードを入れられるのは今だけです。
           </p>
           <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
             一緒に使う相手の招待コードとは別のものです。
@@ -119,7 +121,7 @@ function ReferralStep() {
           <div className="space-y-6">
             <p className="text-[13px]">コードを受け付けました。</p>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              次の画面で加入（初月無料）すると、1ヶ月分の無料期間が届きます。
+              次の画面で加入（初月無料）して1週間たつと、1ヶ月分の無料期間が届きます（設定の invite に出ます）。
             </p>
             <button
               onClick={next}

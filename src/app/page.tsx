@@ -6,7 +6,7 @@ import { useCalendarStore } from "@/store/calendarStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { Onboarding, type OnboardingStep } from "@/components/onboarding/Onboarding";
-import { useReferralStore, withinReferralWindow } from "@/store/referralStore";
+import { useReferralStore, isOnboarding, setOnboarding } from "@/store/referralStore";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { HomeTab } from "@/components/home/HomeTab";
 import { ShoppingTab } from "@/components/shopping/ShoppingTab";
@@ -65,6 +65,12 @@ function MainApp() {
   const userId = user?.id;
   useEffect(() => {
     if (userId) useSubscriptionStore.getState().init(userId);
+  }, [userId]);
+
+  // 紹介の特典（加入から1週間たった分）を付ける。自分が入れた分・紹介した分の両方。
+  // 失敗しても何もしない（次に開いたときにまた試す。設定の invite を開いたときも試す）
+  useEffect(() => {
+    if (userId) useReferralStore.getState().processMine();
   }, [userId]);
 
   // 有料機能は世帯の全員が権利を持っているときだけ開くので、相手が参加した・
@@ -157,14 +163,28 @@ export default function Page() {
   const { user, householdId, loading, displayName, init } = useAuthStore();
   const [welcomeDone, setWelcomeDone] = useState(false);
 
-  // 紹介コードのスライドは、作ったばかりのアカウントで、まだ飛ばしていない人にだけ出す。
-  // 出すかどうかは DB に聞く（入れ済み・加入済みなら出さない）。古いアカウントは聞かずに飛ばす
+  // 紹介コードのスライドは、最初の設定の流れの中にいる人にだけ出す（もう使っている人には出さない）。
+  // ようこそ・相手・名前のどれかを見せたら「流れの中」の印を立てる。入れられるかは DB に聞く
+  // （入れ済み・加入したことがあるなら出さない）
   const referralStatus = useReferralStore((s) => s.status);
-  const referralCandidate =
-    !!user && withinReferralWindow(user.created_at) && !useReferralStore.getState().isSkipped(user.id);
+  const needsSetup = !!user && (!householdId || displayName === "");
+  const [onboardingFlag, setOnboardingFlag] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    if (needsSetup) setOnboarding(user.id, true);
+    setOnboardingFlag(needsSetup || isOnboarding(user.id));
+  }, [user, needsSetup]);
+  const referralCandidate = !!user && onboardingFlag;
   useEffect(() => {
     if (referralCandidate && householdId) useReferralStore.getState().loadStatus();
   }, [referralCandidate, householdId]);
+  // 紹介コードのスライドを済ませたら（ReferralStep が status を「入れられない」にする）印を下ろす
+  useEffect(() => {
+    if (user && onboardingFlag && householdId && displayName && referralStatus && !referralStatus.eligible) {
+      setOnboarding(user.id, false);
+      setOnboardingFlag(false);
+    }
+  }, [user, onboardingFlag, householdId, displayName, referralStatus]);
 
   useEffect(() => {
     // localStorage は描画後に読む（SSR の出力とズレるため）

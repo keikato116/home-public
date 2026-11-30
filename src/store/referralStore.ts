@@ -6,15 +6,18 @@ import { ensureSession } from "@/lib/supabase/helpers";
 import { getJSON, setJSON } from "@/lib/storage";
 
 // 紹介コード（supabase/migrations/2026-12-02_referrals.sql）。
-// 別のカップルを紹介して、その人が加入したら、紹介した人と入れた人の両方に +1ヶ月。
+// 別のカップルを紹介して、その人が加入してから1週間たったら、紹介した人と入れた人の両方に +1ヶ月。
+// コードを入れられるのは、最初の設定（スライド）の流れの中だけ。
 
 export interface ReferralStatus {
   code: string | null;
-  /** まだ紹介コードを入れられるか（アカウントを作って14日以内・未加入・未入力） */
+  /** まだ紹介コードを入れられるか（App Store で買ったことがない・未入力） */
   eligible: boolean;
   redeemed: boolean;
-  /** 自分のコードで加入まで進んだ人数 */
+  /** 自分のコードで特典まで進んだ人数 */
   referred_count: number;
+  /** 加入済みで、特典を待っている（加入から1週間たつ前）数。自分が入れた分と紹介した分の両方 */
+  waiting_count?: number;
 }
 
 export interface ReferralReward {
@@ -27,10 +30,10 @@ export interface ReferralReward {
 
 export type RedeemResult = "ok" | "not_found" | "own_code" | "not_eligible" | "same_household" | "error";
 
-/** 紹介コードを入れられる期間（DB の referral_eligible と同じ） */
-export const REFERRAL_WINDOW_DAYS = 14;
-
-const skipKey = (userId: string) => `referral-skipped:${userId}`;
+// 最初の設定の流れの中か。ようこそ・相手・名前のどれかを見せたら立てて、紹介コードのスライドを
+// 済ませたら（入れた・持っていない）下ろす。途中でアプリを閉じても続きから出せるよう端末に残す。
+// 立っていない人（もう使っている人）には紹介コードのスライドを出さない。
+const onboardingKey = (userId: string) => `onboarding-in-progress:${userId}`;
 
 interface State {
   /** null = まだ読んでいない。読めなかったとき（SQL 未実行など）は入れられない扱い */
@@ -40,9 +43,10 @@ interface State {
   /** 自分のコード（無ければ作る） */
   ensureCode: () => Promise<string | null>;
   loadRewards: () => Promise<void>;
-  redeem: (code: string) => Promise<RedeemResult>;
-  isSkipped: (userId: string) => boolean;
-  skip: (userId: string) => void;
+  /** p_partner_invite: 最初の設定で入れた相手の招待コード（あれば）。相手のコードを紹介として使わせない */
+  redeem: (code: string, partnerInvite?: string | null) => Promise<RedeemResult>;
+  /** 加入から1週間たった紹介の特典を付ける（自分の分）。アプリを開いたときに呼ぶ */
+  processMine: () => Promise<void>;
 }
 
 const UNAVAILABLE: ReferralStatus = { code: null, eligible: false, redeemed: false, referred_count: 0 };
@@ -87,10 +91,13 @@ export const useReferralStore = create<State>((set, get) => ({
     }
   },
 
-  redeem: async (code) => {
+  redeem: async (code, partnerInvite) => {
     try {
       await ensureSession();
-      const { data, error } = await createClient().rpc("redeem_referral_code", { p_code: code });
+      const { data, error } = await createClient().rpc("redeem_referral_code", {
+        p_code: code,
+        p_partner_invite: partnerInvite ?? null,
+      });
       if (error) return "error";
       const result = data as RedeemResult;
       // 入れられる状態（eligible）はここでは変えない。最初の設定では「受け付けました」を見せてから、
@@ -105,21 +112,30 @@ export const useReferralStore = create<State>((set, get) => ({
     }
   },
 
-  isSkipped: (userId) => getJSON<boolean>(skipKey(userId), false),
-  skip: (userId) => setJSON(skipKey(userId), true),
+  processMine: async () => {
+    try {
+      await ensureSession();
+      await createClient().rpc("process_my_referrals");
+    } catch {
+      // 次に開いたときにまた試す
+    }
+  },
 }));
 
-/** アカウントを作ってから紹介コードを入れられる期間内か（DB に聞く前の足切り） */
-export function withinReferralWindow(createdAt: string | undefined, now = Date.now()): boolean {
-  if (!createdAt) return false;
-  const t = new Date(createdAt).getTime();
-  return Number.isFinite(t) && now - t < REFERRAL_WINDOW_DAYS * 86400_000;
+export function isOnboarding(userId: string): boolean {
+  return getJSON<boolean>(onboardingKey(userId), false);
+}
+export function setOnboarding(userId: string, on: boolean): void {
+  if (on) setJSON(onboardingKey(userId), true);
+  else {
+    try { localStorage.removeItem(onboardingKey(userId)); } catch {}
+  }
 }
 
 export const REDEEM_MESSAGE: Record<Exclude<RedeemResult, "ok">, string> = {
   not_found: "そのコードは見つかりませんでした。もう一度確かめてください",
   own_code: "自分のコードは使えません",
-  not_eligible: "このアカウントでは紹介コードを使えません（使える期間を過ぎたか、もう使っています）",
+  not_eligible: "このアカウントでは紹介コードを使えません（もう使っているか、加入したことがあります）",
   same_household: "一緒に使う相手のコードは紹介コードとしては使えません",
   error: "うまくいきませんでした。時間をおいてお試しください",
 };

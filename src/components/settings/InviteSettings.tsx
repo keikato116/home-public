@@ -51,7 +51,7 @@ function RewardRow({ r }: { r: ReferralReward }) {
 }
 
 export function InviteSettings() {
-  const { status, rewards, ensureCode, loadStatus, loadRewards } = useReferralStore();
+  const { status, rewards, ensureCode, loadStatus, loadRewards, processMine } = useReferralStore();
   const [code, setCode] = useState<string | null>(status?.code ?? null);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -61,12 +61,15 @@ export function InviteSettings() {
       setCode(c);
       setFailed(!c);
     });
-    loadStatus();
-    loadRewards();
-  }, [ensureCode, loadStatus, loadRewards]);
+    // 1週間たった紹介があれば先に特典を付けてから読む
+    processMine().then(() => {
+      loadStatus();
+      loadRewards();
+    });
+  }, [ensureCode, loadStatus, loadRewards, processMine]);
 
   const message = code
-    ? `家事と予定を2人で分け合うアプリ Imbrex。紹介コード ${code} を最初の設定で入れて加入すると、1ヶ月分の無料期間が付きます。`
+    ? `家事と予定を2人で分け合うアプリ Imbrex。最初の設定で紹介コード ${code} を入れて加入すると、1ヶ月分の無料期間が付きます。`
     : "";
 
   const copy = async () => {
@@ -99,7 +102,7 @@ export function InviteSettings() {
       <div className="space-y-2">
         <p className="text-[10px] tracking-widest text-muted-foreground uppercase">invite</p>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          ほかのカップルにこのコードを教えてください。その人が最初の設定でコードを入れて加入すると、
+          ほかのカップルにこのコードを教えてください。その人が最初の設定でコードを入れて加入し、1週間たつと、
           あなたとその人の両方に1ヶ月分の無料期間が付きます。何人でも紹介できます。
         </p>
         <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
@@ -141,6 +144,11 @@ export function InviteSettings() {
             <p className="text-[10px] text-muted-foreground">紹介 {status.referred_count}人</p>
           )}
         </div>
+        {(status?.waiting_count ?? 0) > 0 && (
+          <p className="text-[11px] text-muted-foreground py-2">
+            準備中 {status!.waiting_count}件（加入から1週間後に届きます）
+          </p>
+        )}
         {rewards.length === 0 ? (
           <p className="text-[11px] text-muted-foreground py-2">まだありません</p>
         ) : (

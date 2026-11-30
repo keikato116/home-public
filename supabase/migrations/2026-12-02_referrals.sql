@@ -7,15 +7,19 @@
 -- 流れ:
 --   1. だれでも自分の紹介コードを1つ持つ（my_referral_code()）
 --   2. 新しく始める人が、最初の設定（スライド）で紹介コードを入れる（redeem_referral_code()）
---      入れられるのは: アカウントを作って14日以内・App Store でまだ買ったことがない・
---      まだ誰のコードも入れていない・紹介した人と同じ世帯ではない、人だけ
---   3. その人が App Store で加入したら（無料トライアルの開始を含む）、紹介した人と
---      入れた人の両方に +1ヶ月（subscriptions のトリガー）
+--      入れられるのは: App Store でまだ買ったことがない・まだ誰のコードも入れていない人だけ
+--      （スライドを出すのは初回の設定の流れの中だけ。アプリ側で決める）
+--      最初の設定で「相手の招待コード」を入れていたら一緒に受け取り、その世帯に紹介した人がいれば断る
+--   3. その人が App Store で加入したら（無料トライアルの開始を含む）、加入した時刻を控える
+--   4. 加入から1週間たったら、紹介した人と入れた人の両方に +1ヶ月
+--      ただし、その時点で2人が同じ世帯にいる・どちらかが相手の世帯に参加を申請している・
+--      入れた人がもう加入していない、なら付けない（相手＝パートナーの紹介は対象外のため）
 --      - App Store で払っている人 → 1ヶ月無料のオファーコードを1つ割り当てる（offer_codes の在庫から）
 --      - 払っていない人（運営の付与で使っている人）→ premium_grants の期限を1ヶ月延ばす（無期限ならそのまま）
 --      - オファーコードの在庫が無いとき → 「コード待ち」として残し、在庫を足したときに割り当てる
+--      1週間たったかどうかは、本人か紹介した人がアプリを開いたとき（process_my_referrals）と、
+--      運営が reward_pending_referrals() を呼んだとき（pg_cron で毎日でもよい。下の「運営用」）に確かめる
 --
--- 相手（パートナー）の招待は対象外（2人とも加入しないと使えない作りなので、特典が無くても起きる）。
 -- 上限は無し。加入（Apple ID ごとに1回の無料トライアル）を条件にしているので、
 -- アカウントを作り直して増やすことはできない。
 
@@ -33,11 +37,15 @@ alter table public.referral_codes enable row level security;
 
 -- だれのコードをだれが入れたか。1人1回（referred_id が主キー）
 create table if not exists public.referrals (
-  referred_id  uuid primary key references auth.users(id) on delete cascade,
-  referrer_id  uuid references auth.users(id) on delete set null,
-  code         text not null,
-  created_at   timestamptz not null default now(),
-  rewarded_at  timestamptz          -- 入れた人が加入して、両方に特典を付けた時刻
+  referred_id       uuid primary key references auth.users(id) on delete cascade,
+  referrer_id       uuid references auth.users(id) on delete set null,
+  code              text not null,
+  partner_household uuid,             -- 最初の設定で入れた「相手の招待コード」の世帯（あれば）
+  created_at        timestamptz not null default now(),
+  subscribed_at     timestamptz,      -- 入れた人が App Store で加入した時刻
+  rewarded_at       timestamptz,      -- 両方に特典を付けた時刻
+  canceled_at       timestamptz,      -- 付けないと決めた時刻
+  cancel_reason     text              -- same_household（相手どうしだった）/ not_subscribed（加入をやめていた）
 );
 create index if not exists referrals_referrer_idx on public.referrals (referrer_id);
 alter table public.referrals enable row level security;
@@ -131,10 +139,8 @@ set search_path = public
 stable
 as $$
   select
-    -- アカウントを作って14日以内
-    exists (select 1 from auth.users u where u.id = p_user and u.created_at > now() - interval '14 days')
     -- まだ誰のコードも入れていない
-    and not exists (select 1 from public.referrals r where r.referred_id = p_user)
+    not exists (select 1 from public.referrals r where r.referred_id = p_user)
     -- App Store でまだ買ったことがない（手入力の付与は除く）
     and not exists (
       select 1 from public.subscriptions s
@@ -145,7 +151,8 @@ as $$
 $$;
 revoke all on function public.referral_eligible(uuid) from public, anon, authenticated;
 
--- 画面用: { code: 自分のコード or null, eligible: 入れられるか, redeemed: 入れたか, referred_count: 紹介して特典が付いた数 }
+-- 画面用: { code: 自分のコード or null, eligible: 入れられるか, redeemed: 入れたか,
+--          referred_count: 紹介して特典が付いた数, waiting_count: 加入済みで特典待ち（1週間たつ前）の数 }
 create or replace function public.referral_status()
 returns jsonb
 language sql
@@ -157,7 +164,12 @@ as $$
     'code', (select code from public.referral_codes where user_id = auth.uid()),
     'eligible', public.referral_eligible(auth.uid()),
     'redeemed', exists (select 1 from public.referrals where referred_id = auth.uid()),
-    'referred_count', (select count(*) from public.referrals where referrer_id = auth.uid() and rewarded_at is not null)
+    'referred_count', (select count(*) from public.referrals where referrer_id = auth.uid() and rewarded_at is not null),
+    'waiting_count', (
+      select count(*) from public.referrals
+      where (referrer_id = auth.uid() or referred_id = auth.uid())
+        and subscribed_at is not null and rewarded_at is null and canceled_at is null
+    )
   );
 $$;
 revoke all on function public.referral_status() from public, anon;
@@ -166,9 +178,12 @@ grant execute on function public.referral_status() to authenticated;
 -- ------------------------------------------------------------
 -- 紹介コードを入れる
 -- ------------------------------------------------------------
+-- p_partner_invite: 最初の設定で入れた「相手の招待コード」（参加の申請は加入のあとに出すので、
+--                   この時点ではまだ同じ世帯にいない。コードから相手の世帯を調べて断る）
 -- 戻り値: 'ok' / 'not_found'（そのコードは無い）/ 'own_code'（自分のコード）/
---         'not_eligible'（入れられる期間を過ぎた・入れ済み・加入済み）/ 'same_household'（相手のコード）
-create or replace function public.redeem_referral_code(p_code text)
+--         'not_eligible'（入れ済み・加入したことがある）/ 'same_household'（一緒に使う相手のコード）
+drop function if exists public.redeem_referral_code(text);
+create or replace function public.redeem_referral_code(p_code text, p_partner_invite text default null)
 returns text
 language plpgsql
 security definer
@@ -178,6 +193,7 @@ declare
   v_me uuid := auth.uid();
   v_code text := upper(btrim(coalesce(p_code, '')));
   v_referrer uuid;
+  v_partner_household uuid;
 begin
   if v_me is null then
     raise exception 'not signed in' using errcode = '42501';
@@ -192,23 +208,33 @@ begin
   if not public.referral_eligible(v_me) then
     return 'not_eligible';
   end if;
-  -- 相手（パートナー）のコードは対象外
+
+  if nullif(btrim(coalesce(p_partner_invite, '')), '') is not null then
+    select id into v_partner_household from public.households
+    where invite_code = upper(btrim(p_partner_invite));
+  end if;
+
+  -- 相手（パートナー）のコードは対象外: 今同じ世帯にいる、または入ろうとしている世帯にいる
   if exists (
-    select 1 from public.household_members a
-    join public.household_members b on b.household_id = a.household_id
-    where a.user_id = v_me and b.user_id = v_referrer
+    select 1 from public.household_members b
+    where b.user_id = v_referrer
+      and (
+        b.household_id = v_partner_household
+        or b.household_id in (select household_id from public.household_members where user_id = v_me)
+        or b.household_id in (select household_id from public.join_requests where requester_id = v_me)
+      )
   ) then
     return 'same_household';
   end if;
 
-  insert into public.referrals (referred_id, referrer_id, code)
-  values (v_me, v_referrer, v_code)
+  insert into public.referrals (referred_id, referrer_id, code, partner_household)
+  values (v_me, v_referrer, v_code, v_partner_household)
   on conflict (referred_id) do nothing;
   return 'ok';
 end;
 $$;
-revoke all on function public.redeem_referral_code(text) from public, anon;
-grant execute on function public.redeem_referral_code(text) to authenticated;
+revoke all on function public.redeem_referral_code(text, text) from public, anon;
+grant execute on function public.redeem_referral_code(text, text) to authenticated;
 
 -- ------------------------------------------------------------
 -- 1人に +1ヶ月を付ける（中から呼ぶだけ）
@@ -283,35 +309,10 @@ $$;
 revoke all on function public.give_referral_month(uuid, uuid, text) from public, anon, authenticated;
 
 -- ------------------------------------------------------------
--- 入れた人が App Store で加入したら、両方に特典
+-- 入れた人が App Store で加入したら、加入した時刻を控える
 -- ------------------------------------------------------------
--- RevenueCat の webhook が subscriptions を書いたときに動く。失敗しても webhook は止めない
--- （特典は後から reward_pending_referrals() で付け直せる）。
-create or replace function public.reward_referral(p_referred uuid)
-returns boolean
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_ref public.referrals%rowtype;
-begin
-  select * into v_ref from public.referrals
-  where referred_id = p_referred and rewarded_at is null
-  for update;
-  if not found then
-    return false;
-  end if;
-  -- 先に入れた人（referred）に付ける。入れた人は加入したばかりなので、オファーコードになる
-  perform public.give_referral_month(v_ref.referred_id, v_ref.referred_id, 'referred');
-  perform public.give_referral_month(v_ref.referrer_id, v_ref.referred_id, 'referrer');
-  update public.referrals set rewarded_at = now() where referred_id = p_referred;
-  return true;
-end;
-$$;
-revoke all on function public.reward_referral(uuid) from public, anon, authenticated;
-
-create or replace function public.on_subscription_reward_referral()
+-- RevenueCat の webhook が subscriptions を書いたときに動く。失敗しても webhook は止めない。
+create or replace function public.on_subscription_mark_referral()
 returns trigger
 language plpgsql
 security definer
@@ -320,9 +321,10 @@ as $$
 begin
   if new.status in ('active', 'in_grace') and new.product_id is distinct from 'manual_grant' then
     begin
-      perform public.reward_referral(new.user_id);
+      update public.referrals set subscribed_at = now()
+      where referred_id = new.user_id and subscribed_at is null and canceled_at is null;
     exception when others then
-      raise warning 'referral reward failed for %: %', new.user_id, sqlerrm;
+      raise warning 'referral mark failed for %: %', new.user_id, sqlerrm;
     end;
   end if;
   return new;
@@ -330,9 +332,106 @@ end;
 $$;
 
 drop trigger if exists subscriptions_reward_referral on public.subscriptions;
-create trigger subscriptions_reward_referral
+drop function if exists public.on_subscription_reward_referral();
+drop trigger if exists subscriptions_mark_referral on public.subscriptions;
+create trigger subscriptions_mark_referral
   after insert or update of status on public.subscriptions
-  for each row execute function public.on_subscription_reward_referral();
+  for each row execute function public.on_subscription_mark_referral();
+
+-- ------------------------------------------------------------
+-- 加入から1週間たった紹介に特典を付ける（または付けないと決める）
+-- ------------------------------------------------------------
+-- 戻り値: 'rewarded' / 'canceled' / 'waiting'（まだ1週間たっていない・加入していない）/ 'none'
+create or replace function public.process_referral(p_referred uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_ref public.referrals%rowtype;
+begin
+  select * into v_ref from public.referrals
+  where referred_id = p_referred and rewarded_at is null and canceled_at is null
+  for update skip locked;
+  if not found then
+    return 'none';
+  end if;
+  if v_ref.subscribed_at is null or v_ref.subscribed_at > now() - interval '7 days' then
+    return 'waiting';
+  end if;
+
+  -- 相手どうしだった（同じ世帯にいる・どちらかが相手の世帯に参加を申請している・
+  -- 最初の設定で入れた相手の世帯に紹介した人がいる）
+  if v_ref.referrer_id is not null and exists (
+    select 1 from public.household_members b
+    where b.user_id = v_ref.referrer_id
+      and (
+        b.household_id = v_ref.partner_household
+        or b.household_id in (select household_id from public.household_members where user_id = v_ref.referred_id)
+        or b.household_id in (select household_id from public.join_requests where requester_id = v_ref.referred_id)
+      )
+  ) or exists (
+    select 1 from public.join_requests j
+    join public.household_members a on a.household_id = j.household_id
+    where j.requester_id = v_ref.referrer_id and a.user_id = v_ref.referred_id
+  ) then
+    update public.referrals set canceled_at = now(), cancel_reason = 'same_household'
+    where referred_id = p_referred;
+    return 'canceled';
+  end if;
+
+  -- 1週間のうちに加入をやめて、もう切れている
+  if not exists (
+    select 1 from public.subscriptions s
+    where s.user_id = v_ref.referred_id
+      and s.product_id is distinct from 'manual_grant'
+      and s.status in ('active', 'in_grace')
+      and (s.expires_at is null or s.expires_at > now())
+  ) then
+    update public.referrals set canceled_at = now(), cancel_reason = 'not_subscribed'
+    where referred_id = p_referred;
+    return 'canceled';
+  end if;
+
+  perform public.give_referral_month(v_ref.referred_id, v_ref.referred_id, 'referred');
+  perform public.give_referral_month(v_ref.referrer_id, v_ref.referred_id, 'referrer');
+  update public.referrals set rewarded_at = now() where referred_id = p_referred;
+  return 'rewarded';
+end;
+$$;
+revoke all on function public.process_referral(uuid) from public, anon, authenticated;
+drop function if exists public.reward_referral(uuid);
+
+-- アプリを開いたときに呼ぶ。自分が入れた・自分が紹介した分のうち、1週間たったものを片付ける
+create or replace function public.process_my_referrals()
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  v_count int := 0;
+begin
+  if auth.uid() is null then
+    return 0;
+  end if;
+  for v_id in
+    select referred_id from public.referrals
+    where (referred_id = auth.uid() or referrer_id = auth.uid())
+      and rewarded_at is null and canceled_at is null
+      and subscribed_at is not null and subscribed_at <= now() - interval '7 days'
+  loop
+    if public.process_referral(v_id) = 'rewarded' then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+  return v_count;
+end;
+$$;
+revoke all on function public.process_my_referrals() from public, anon;
+grant execute on function public.process_my_referrals() to authenticated;
 
 -- ------------------------------------------------------------
 -- 運営用
@@ -346,8 +445,10 @@ create trigger subscriptions_reward_referral
 --          count(*) filter (where assigned_to is not null) as used
 --   from public.offer_codes;
 --
--- 付け損ねた特典を付け直す（加入済みなのに rewarded_at が空のもの）:
+-- 1週間たった紹介をまとめて片付ける（アプリを開いた人の分は自動で片付くので、取りこぼし用）:
 --   select public.reward_pending_referrals();
+-- 毎日自動で回すなら（Database → Extensions で pg_cron を有効にしてから）:
+--   select cron.schedule('referral-rewards', '17 3 * * *', 'select public.reward_pending_referrals()');
 
 create or replace function public.add_offer_codes(p_codes text[], p_expires date default null)
 returns int
@@ -394,14 +495,19 @@ declare
   v_id uuid;
   v_count int := 0;
 begin
+  -- 加入の時刻を控え損ねたもの（webhook が先に来ていた等）を拾う
+  update public.referrals r set subscribed_at = coalesce(s.updated_at, now())
+  from public.subscriptions s
+  where s.user_id = r.referred_id and r.subscribed_at is null and r.canceled_at is null
+    and s.product_id is distinct from 'manual_grant'
+    and s.status in ('active', 'in_grace');
+
   for v_id in
-    select r.referred_id from public.referrals r
-    join public.subscriptions s on s.user_id = r.referred_id
-    where r.rewarded_at is null
-      and s.product_id is distinct from 'manual_grant'
-      and s.status in ('active', 'in_grace')
+    select referred_id from public.referrals
+    where rewarded_at is null and canceled_at is null
+      and subscribed_at is not null and subscribed_at <= now() - interval '7 days'
   loop
-    if public.reward_referral(v_id) then
+    if public.process_referral(v_id) = 'rewarded' then
       v_count := v_count + 1;
     end if;
   end loop;
