@@ -8,6 +8,7 @@ App Store Connect の画面に出てくる順に並べてある。上から順�
 | ファイル | 使う場所 |
 |---|---|
 | `docs/app-store-assets/screenshots/01-chores.png` 〜 `06-cook.png` | ① バージョンのスクリーンショット（iPhone 6.9インチ）。1枚目が検索結果に出るので、一番の売り（家事の分担）を先頭にしている |
+| `docs/app-store-assets/screenshots-6.3/01-chores.png` 〜 `06-cook.png` | iPhone 6.1/6.3インチの枠（1206×2622）。枠が必須になっていたら入れる |
 | `docs/app-store-assets/subscription-review.png` | ⑧ サブスクの審査用スクリーンショット |
 
 スクリーンショットは見本のデータで撮ったもの（人名・予定・金額はすべて架空）。
