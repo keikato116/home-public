@@ -18,12 +18,19 @@ export interface BalanceCompletion {
   completed_on: string;
 }
 
+/**
+ * 内訳の1行。同じ名前の家事（曜日ごとに分けて入れた「洗濯」など）は1行にまとめる。
+ */
 export interface ChoreRow {
+  /** まとめた名前（行の key にも使う） */
   id: string;
   label: string;
-  weight: number;
+  /** まとめた家事の重さがそろっていればその値。ばらばらなら null */
+  weight: number | null;
   /** member id → 今月の回数 */
   counts: Record<string, number>;
+  /** 今月の点数（回数 × 重さの合計）。並べ替えに使う */
+  points: number;
 }
 
 export interface MonthPoints {
@@ -80,20 +87,23 @@ export function computeChoreBalance(
     if (c.completed_on >= thisStart) {
       thisMonth.points[c.completed_by] += w;
       thisMonth.total += w;
-      const row = rows.get(def.id) ?? {
-        id: def.id, label: def.label, weight: w,
+      // 同じ名前の家事は1行にまとめる（前後の空白は無視）
+      const key = def.label.trim();
+      const row = rows.get(key) ?? {
+        id: key, label: key, weight: w, points: 0,
         counts: Object.fromEntries(memberIds.map((id) => [id, 0])),
       };
+      if (row.weight !== w) row.weight = null;
       row.counts[c.completed_by] += 1;
-      rows.set(def.id, row);
+      row.points += w;
+      rows.set(key, row);
     } else if (c.completed_on >= prevStart) {
       prevMonth.points[c.completed_by] += w;
       prevMonth.total += w;
     }
   }
 
-  const rowPoints = (r: ChoreRow) => Object.values(r.counts).reduce((a, b) => a + b, 0) * r.weight;
-  const chores = Array.from(rows.values()).sort((a, b) => rowPoints(b) - rowPoints(a) || a.label.localeCompare(b.label));
+  const chores = Array.from(rows.values()).sort((a, b) => b.points - a.points || a.label.localeCompare(b.label));
   return { thisMonth, prevMonth, chores };
 }
 

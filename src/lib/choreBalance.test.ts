@@ -32,7 +32,7 @@ describe("computeChoreBalance", () => {
     ], [A, B], thisStart, prevStart);
     expect(r.thisMonth.points).toEqual({ a: 4, b: 4 });
     expect(r.thisMonth.total).toBe(8);
-    expect(r.chores.map((x) => x.id)).toEqual(["trash", "bath", "dish"]);
+    expect(r.chores.map((x) => x.label)).toEqual(["ゴミ出し", "風呂掃除", "食器洗い"]);
     expect(r.chores[0].counts).toEqual({ a: 2, b: 0 });
   });
 
@@ -53,5 +53,23 @@ describe("sharePercents", () => {
   it("2人の合計が100になる。記録が無ければ null", () => {
     expect(sharePercents({ points: { a: 1, b: 2 }, total: 3 }, [A, B])).toEqual([33, 67]);
     expect(sharePercents({ points: { a: 0, b: 0 }, total: 0 }, [A, B])).toBeNull();
+  });
+});
+
+describe("同じ名前の家事は内訳で1行にまとめる", () => {
+  it("曜日ごとに分けた「洗濯」を合算する", () => {
+    const { thisStart, prevStart } = monthStarts(new Date(2026, 10, 29));
+    const laundry = [
+      { id: "l-mon", label: "洗濯", user_id: null },
+      { id: "l-tue", label: "洗濯 ", user_id: null },
+      { id: "l-wed", label: "洗濯", user_id: null, weight: 3 },
+    ];
+    const r = computeChoreBalance(laundry, [
+      c("l-mon", A, "2026-11-02"), c("l-tue", B, "2026-11-03"), c("l-wed", A, "2026-11-04"),
+    ], [A, B], thisStart, prevStart);
+    expect(r.chores).toHaveLength(1);
+    expect(r.chores[0].counts).toEqual({ a: 2, b: 1 });
+    expect(r.chores[0].points).toBe(7);
+    expect(r.chores[0].weight).toBeNull();
   });
 });

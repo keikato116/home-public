@@ -114,7 +114,7 @@ export function ChoreBalanceBar() {
             <div key={r.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
               <span className="text-[12px] truncate">
                 {r.label}
-                {r.weight !== 2 && (
+                {(r.weight === 1 || r.weight === 3) && (
                   <span className="ml-1 text-[9px] text-muted-foreground">{r.weight === 3 ? "重" : "軽"}</span>
                 )}
               </span>
