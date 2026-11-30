@@ -14,7 +14,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 //          置いていくと本人からも見えなくなるので、行ごと持っていく
 //
 // 割り勘と共有の買い物リストは動かさない。相手との記録なので、
-// 部屋（pairing_started_at）が変わった時点で表示もされなくなる。
+// 抜けた時点でその期間が household_hidden_periods に記録され、残った人からも見えなくなる
+// （2026-12-01_room_hidden_periods.sql）。
 
 type Row = Record<string, unknown>;
 
