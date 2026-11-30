@@ -108,7 +108,7 @@ export function InviteSettings() {
   }, [ensureCode, loadStatus, loadRewards, processMine]);
 
   const message = code
-    ? `Imbrex 紹介コード ${code}\n最初の設定で入力すると、さらに1か月追加で無料\n${APP_STORE_URL}`
+    ? `Imbrex 紹介コード ${code}\n最初の設定で入力すると、1か月追加で（2か月）無料\n${APP_STORE_URL}`
     : "";
 
   const copy = async () => {
