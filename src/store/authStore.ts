@@ -52,6 +52,8 @@ interface AuthState {
   accessToken: string | null;
   loading: boolean;
   settingsOpen: boolean;
+  /** 設定を開いたときに最初から開いておく項目（SettingsPage の SectionId） */
+  settingsSection: string | null;
   activeTab: string;
   calendarViewSignal: number;
   isOwner: boolean;
@@ -67,7 +69,7 @@ interface AuthState {
   saveDisplayName: (raw: string) => Promise<void>;
   refreshMembers: () => Promise<void>;
   setHouseholdId: (id: string, inviteCode?: string) => void;
-  setSettingsOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean, section?: string) => void;
   setActiveTab: (tab: string) => void;
   bumpCalendarView: () => void;
   init: () => Promise<void>;
@@ -85,6 +87,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
   loading: true,
   settingsOpen: false,
+  settingsSection: null,
   activeTab: "home",
   calendarViewSignal: 0,
   isOwner: false,
@@ -152,7 +155,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       void upsertUserToken(token).catch(() => {});
     }
   },
-  setSettingsOpen: (open) => set({ settingsOpen: open }),
+  setSettingsOpen: (open, section) => set({ settingsOpen: open, settingsSection: open ? (section ?? null) : null }),
   setActiveTab: (tab) => set({ activeTab: tab }),
   bumpCalendarView: () => set((s) => ({ calendarViewSignal: s.calendarViewSignal + 1 })),
 

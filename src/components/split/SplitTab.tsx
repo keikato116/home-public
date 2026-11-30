@@ -245,9 +245,9 @@ export function SplitTab() {
         </div>
 
         {/* 精算日。設定の MONTHLY CHORES に入れた「精算」の日を出す（日を持つのはそちらだけ）。
-            押すと設定を開く。通知・ホームへの表示・持ち越しは家事として動く */}
+            押すと設定の MONTHLY CHORES を開く。通知・ホームへの表示・持ち越しは家事として動く */}
         <button
-          onClick={() => setSettingsOpen(true)}
+          onClick={() => setSettingsOpen(true, "monthly")}
           className="flex items-center gap-1 text-muted-foreground/60 hover:text-muted-foreground transition-colors"
           aria-label="精算日を設定で変える"
         >
