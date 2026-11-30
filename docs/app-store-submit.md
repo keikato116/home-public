@@ -7,7 +7,7 @@ App Store Connect の画面に出てくる順に並べてある。上から順�
 
 | ファイル | 使う場所 |
 |---|---|
-| `docs/app-store-assets/screenshots/01-home.png` 〜 `06-split.png` | ① バージョンのスクリーンショット（iPhone 6.9インチ） |
+| `docs/app-store-assets/screenshots/01-chores.png` 〜 `06-cook.png` | ① バージョンのスクリーンショット（iPhone 6.9インチ）。1枚目が検索結果に出るので、一番の売り（家事の分担）を先頭にしている |
 | `docs/app-store-assets/subscription-review.png` | ⑧ サブスクの審査用スクリーンショット |
 
 スクリーンショットは見本のデータで撮ったもの（人名・予定・金額はすべて架空）。
@@ -25,18 +25,43 @@ App Store Connect の画面に出てくる順に並べてある。上から順�
 
 ### プロモーションテキスト
 ```
-予定・家事・買い物・献立・割り勘を、2人で1つに。はじめての方は1か月無料。
+家事の分担、不公平になっていませんか？やった人がチェックするだけで、今月の分担がふたりで見えるようになります。予定・買い物・献立・割り勘もまとめて1つのアプリに。はじめての方は1か月無料。
+```
+
+### このバージョンの新機能（1.1 から出る欄）
+```
+・家事の分担を「今月の割合」で見えるように。家事ごとに重さ（軽い・普通・重い）も選べます
+・2週ごと・毎月の家事、よくやる家事をまとめて追加できる「セット」に対応
+・カレンダーに1年分の行事を並べる「year」を追加
+・レシピの画面を見やすく作り直し、写真をピンチで拡大できるように
+・最初の設定をスライド形式に。紹介コードで1か月分の無料期間が付くように
+・設定画面を見やすく整理
+・Apple でのサインインに対応
 ```
 
 ### 概要
 ```
-2人で暮らす人のための、暮らしの共有アプリです。
+家事の分担、なんとなく不公平になっていませんか？
+Imbrex（インブレックス）は、同棲中のカップルや夫婦のための、家事と暮らしの共有アプリです。
 
-・予定　2人の Google カレンダーを1つの画面に並べて、どちらがいつ空いているかひと目で分かります
-・家事　毎日・毎週・毎月の家事を登録し、どちらがやったかを記録。時刻を決めて通知も受け取れます
-・買い物　買うものを2人で共有。自分だけのメモも置けます
-・献立とレシピ　その日の昼と夜に何を食べるかを共有。レシピは URL を貼るか写真を撮って取り込めます
-・割り勘　立て替えや光熱費を記録して、締め日ごとに精算額を出します
+■ 家事の分担を見える化
+・毎週・2週ごと・毎月の家事を登録。その日の家事がホームに並びます
+・やった人がチェックするだけで、今月の分担（割合）がふたりで見えます
+・家事ごとに「軽い・普通・重い」を選べるので、手間の差も反映されます
+・チェックし忘れた家事は翌日に赤字で持ち越し。時刻を決めて通知も受け取れます
+・「自炊＝買い出し・調理・片付け」のように、よくやる組み合わせをセットでまとめて追加
+
+■ ふたりの予定をひとつに
+・2人の Google カレンダーを並べて、どちらがいつ空いているかひと目でわかります
+・記念日・ライブ・帰省・セールの時期など、1年分の行事を一覧に
+
+■ 買い物・献立・レシピ
+・買うものを2人で共有。自分だけのメモも置けます
+・その日の昼と夜に何を食べるかを共有
+・レシピは URL を貼るか写真を撮って取り込み。作った回数も残ります
+
+■ 割り勘・生活費の精算
+・立て替え・光熱費・カードの請求を記録して、締め日ごとに精算額を自動で計算
 
 1人でも使えます。あとから招待コードを相手に渡し、届いた参加の申請を承認すれば、2人用に切り替わります。
 
@@ -45,6 +70,7 @@ App Store Connect の画面に出てくる順に並べてある。上から順�
 はじめての方は最初の1か月が無料です。無料期間が終わると自動的に月額300円の有料プランに移行し、
 無料期間の終了24時間前までに解約すれば料金はかかりません。
 2人で使う場合は、2人ともの加入が必要です。
+ほかのカップルから紹介コードをもらった方は、最初の設定でコードを入れて加入すると、1か月分の無料期間がさらに付きます。
 解約は iPhone の「設定 → Apple ID → サブスクリプション」からいつでも行えます。
 
 【プライバシー】
@@ -57,7 +83,7 @@ Google カレンダーは読み取り専用で、予定をサーバーに保存�
 
 ### キーワード
 ```
-家事,分担,同棲,カップル,共有,カレンダー,買い物リスト,献立,レシピ,割り勘,二人暮らし,夫婦
+カップル,二人暮らし,新婚,家計,精算,当番,カレンダー,スケジュール,献立,レシピ,家族,共働き,シェア,タスク,ToDo,記念日,パートナー,生活費,同居,恋人,ルーティン
 ```
 
 ### サポート URL
@@ -102,7 +128,7 @@ Imbrex is a household-sharing app for one or two people living together. The UI 
 Sign-in: tap "Sign in with Google" and use the demo account above. "Sign in with Apple" works with any Apple ID.
 
 Subscription: all features require the "Imbrex プレミアム" auto-renewable subscription (JPY 300 per month, with a one-month free trial for new subscribers). The demo account has complimentary access, so every feature is available without purchasing.
-To see the purchase flow, sign in with Apple using a different Apple ID, choose "1人で使う", and enter a display name. The subscription screen then appears, showing the price, trial terms, Restore Purchases, Terms of Use and Privacy Policy. It is also reachable from Settings → premium.
+To see the purchase flow, sign in with Apple using a different Apple ID. A short first-time setup follows: tap "はじめる", choose "1人で使う", enter a display name, then tap "持っていない" on the referral code step (referral codes are optional and only shown during first-time setup). The subscription screen then appears, showing the price, trial terms, Restore Purchases, Terms of Use and Privacy Policy. It is also reachable from Settings → premium.
 
 After signing in with the demo account:
 1. Home shows today's chores, shared to-dos and the weather.
@@ -123,8 +149,8 @@ Account deletion: Settings → bottom of the page → "アカウントを削除"
 
 | 欄 | 入れるもの |
 |---|---|
-| 名前 | `Imbrex` |
-| サブタイトル（30文字以内） | `二人の暮らしを一枚に` |
+| 名前 | `Imbrex：ふたりの家事分担・予定共有` |
+| サブタイトル（30文字以内） | `同棲・夫婦の買い物リストと割り勘も1つに` |
 | カテゴリ（プライマリ） | **ライフスタイル** |
 | カテゴリ（セカンダリ） | **仕事効率化** |
 | コンテンツ配信権 | 「サードパーティのコンテンツを含む／表示する」→ **いいえ**（取り込んだレシピは利用者が自分で入れたもの） |
