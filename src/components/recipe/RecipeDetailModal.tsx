@@ -158,10 +158,43 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
           </button>
         </div>
 
-        {/* 料理名 → 写真（複数あれば横にスワイプ）→ 中身 */}
+        {/* 料理名 → 作った記録 → 写真（複数あれば横にスワイプ）→ 中身 */}
         <div className="px-7 pt-2 pb-4 space-y-1.5">
           <h2 className="text-[22px] tracking-wide leading-snug">{recipe.title}</h2>
           {meta && <p className="text-[11px] text-muted-foreground tracking-wide">{meta}</p>}
+        </div>
+
+        <div className="px-7 pb-4">
+          {/* 作った記録。左に回数と最後に作った日、右に記録するボタン */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] tabular-nums leading-tight">
+                {recipe.times_made ?? 0}
+                <span className="ml-1 text-[11px] text-muted-foreground">times made</span>
+              </p>
+              {recipe.last_made_at && (
+                <p className="text-[11px] text-muted-foreground mt-0.5">last {shortDate(recipe.last_made_at)}</p>
+              )}
+            </div>
+            {(recipe.times_made ?? 0) > 0 && (
+              <button
+                onClick={handleUndoMade}
+                disabled={recording}
+                className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full border border-border text-[14px] leading-none text-muted-foreground disabled:opacity-40"
+                aria-label="1回取り消す"
+              >
+                −
+              </button>
+            )}
+            <button
+              onClick={handleMadeIt}
+              disabled={recording}
+              className="flex-shrink-0 flex items-center gap-1.5 rounded-full bg-foreground text-background text-[12px] tracking-wider px-5 py-2 disabled:opacity-40"
+            >
+              {recording ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+              made it
+            </button>
+          </div>
         </div>
 
         {photos.length > 0 && (
@@ -250,37 +283,6 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
               </div>
             </div>
           )}
-
-          {/* 作った記録。左に回数と最後に作った日、右に記録するボタン */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] tabular-nums leading-tight">
-                {recipe.times_made ?? 0}
-                <span className="ml-1 text-[11px] text-muted-foreground">times made</span>
-              </p>
-              {recipe.last_made_at && (
-                <p className="text-[11px] text-muted-foreground mt-0.5">last {shortDate(recipe.last_made_at)}</p>
-              )}
-            </div>
-            {(recipe.times_made ?? 0) > 0 && (
-              <button
-                onClick={handleUndoMade}
-                disabled={recording}
-                className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full border border-border text-[14px] leading-none text-muted-foreground disabled:opacity-40"
-                aria-label="1回取り消す"
-              >
-                −
-              </button>
-            )}
-            <button
-              onClick={handleMadeIt}
-              disabled={recording}
-              className="flex-shrink-0 flex items-center gap-1.5 rounded-full bg-foreground text-background text-[12px] tracking-wider px-5 py-2 disabled:opacity-40"
-            >
-              {recording ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
-              made it
-            </button>
-          </div>
 
           {sourceUrl && (
             <a
