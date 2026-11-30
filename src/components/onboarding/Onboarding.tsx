@@ -43,14 +43,12 @@ function StepDots({ step, showReferral }: { step: OnboardingStep; showReferral: 
 }
 
 function WelcomeStep({ onNext }: { onNext: () => void }) {
-  // 言葉で説明しない。名前とボタンだけ
+  // 言葉で説明しない。アプリのアイコンと名前とボタンだけ
   return (
     <div className="min-h-screen flex flex-col items-center px-7">
       <div className="flex-1 flex flex-col items-center justify-center gap-5">
-        <svg viewBox="0 0 64 40" className="w-14 text-foreground" aria-hidden>
-          <path d="M4 36 A28 28 0 0 1 60 36" fill="none" stroke="currentColor" strokeWidth="2.5" />
-          <path d="M16 36 A16 16 0 0 1 48 36" fill="none" stroke="currentColor" strokeWidth="2.5" />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon-512.png" alt="" className="w-24 h-24 rounded-[22%] shadow-sm" />
         <h1 className="text-[34px] tracking-[0.35em] pl-[0.35em] font-light">imbrex</h1>
       </div>
       <button

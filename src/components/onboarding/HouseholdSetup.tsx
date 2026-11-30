@@ -9,7 +9,7 @@ import { joinErrorMessage } from "@/lib/joinRequests";
 export function HouseholdSetup() {
   const { user, setHouseholdId } = useAuthStore();
   const [inviteInput, setInviteInput] = useState("");
-  const [mode, setMode] = useState<"select" | "create" | "join">("select");
+  const [mode, setMode] = useState<"select" | "pair" | "create" | "join">("select");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [createdCode, setCreatedCode] = useState("");
@@ -96,17 +96,34 @@ export function HouseholdSetup() {
               <span className="block text-[13px] tracking-wider">ひとりで</span>
             </button>
             <button
-              onClick={() => { setMode("create"); createHousehold(true); }}
+              onClick={() => setMode("pair")}
               className="w-full border border-border rounded px-4 py-3 hover:bg-muted transition-colors text-left"
             >
               <span className="block text-[13px] tracking-wider">ふたりで</span>
-              <span className="block text-[10px] text-muted-foreground mt-0.5">ペアコードを発行</span>
+            </button>
+          </div>
+        )}
+
+        {/* ふたりで: 先に始める人がペアコードを渡し、もう1人が受け取って入力する */}
+        {mode === "pair" && (
+          <div className="space-y-3">
+            <button
+              onClick={() => { setMode("create"); createHousehold(true); }}
+              className="w-full border border-border rounded px-4 py-3 hover:bg-muted transition-colors text-left"
+            >
+              <span className="block text-[13px] tracking-wider">ペアコードを渡す</span>
             </button>
             <button
               onClick={() => setMode("join")}
-              className="w-full border border-border rounded px-4 py-3 text-[13px] tracking-wider hover:bg-muted transition-colors text-left"
+              className="w-full border border-border rounded px-4 py-3 hover:bg-muted transition-colors text-left"
             >
-              ペアコードを入力
+              <span className="block text-[13px] tracking-wider">ペアコードを受け取る</span>
+            </button>
+            <button
+              onClick={() => setMode("select")}
+              className="w-full text-[11px] text-muted-foreground hover:text-foreground pt-2"
+            >
+              back
             </button>
           </div>
         )}
@@ -165,7 +182,7 @@ export function HouseholdSetup() {
               {loading ? "申請中..." : "参加を申請"}
             </button>
             <button
-              onClick={() => setMode("select")}
+              onClick={() => setMode("pair")}
               className="w-full text-[11px] text-muted-foreground hover:text-foreground"
             >
               back
