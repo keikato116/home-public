@@ -17,7 +17,7 @@ interface SettingsState {
   /** 家事の重さ（1 軽い / 2 普通 / 3 重い）。失敗したら元に戻してエラーを投げる */
   setRoutineWeight: (id: string, weight: number) => Promise<void>;
   /** 重さ・間隔などをまとめて変える。失敗したら元に戻してエラーを投げる */
-  updateRoutine: (id: string, patch: Partial<Pick<RoutineDefinition, "weight" | "interval_weeks" | "anchor_date">>) => Promise<void>;
+  updateRoutine: (id: string, patch: Partial<Pick<RoutineDefinition, "weight" | "interval_weeks" | "anchor_date" | "label" | "day_of_week">>) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({

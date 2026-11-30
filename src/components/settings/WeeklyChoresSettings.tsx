@@ -77,6 +77,10 @@ export function WeeklyChoresSettings() {
   const [newInterval, setNewInterval] = useState(1);
   const [weightError, setWeightError] = useState<string | null>(null);
   const [loadingPreset, setLoadingPreset] = useState(false);
+  // 入れた家事の名前と曜日を直す（名前を押すと開く）
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editLabel, setEditLabel] = useState("");
+  const [editDay, setEditDay] = useState(1);
 
   const weeklyChores = routineDefinitions.filter(r => r.frequency === "weekly");
   const choresByDay = (day: number) => weeklyChores.filter(r => r.day_of_week === day).sort(compareByNotifyAt);
@@ -144,6 +148,35 @@ export function WeeklyChoresSettings() {
     );
   };
 
+  const startEdit = (r: RoutineDefinition) => {
+    setEditingId(r.id);
+    setEditLabel(r.label);
+    setEditDay(r.day_of_week ?? 1);
+  };
+
+  const saveEdit = async (r: RoutineDefinition) => {
+    const label = editLabel.trim();
+    if (!label) return;
+    setWeightError(null);
+    const patch: Parameters<typeof updateRoutine>[1] = {};
+    if (label !== r.label) patch.label = label;
+    if (editDay !== r.day_of_week) {
+      patch.day_of_week = editDay;
+      // 2週以上の家事は、新しい曜日の次の日から数え直す
+      if (intervalOf(r) > 1) patch.anchor_date = anchorFor({ day_of_week: editDay }, intervalOf(r));
+    }
+    try {
+      if (Object.keys(patch).length > 0) {
+        await updateRoutine(r.id, patch);
+        // 通知の予約も組み直す（名前・曜日が通知の中身と鳴る日に入っているので）
+        await syncChoreNotifications(todoRoutines.map((t) => (t.id === r.id ? { ...t, ...patch } : t)));
+      }
+      setEditingId(null);
+    } catch {
+      setWeightError("保存できませんでした。時間をおいてお試しください");
+    }
+  };
+
   const handleDelete = async (id: string) => {
     await deleteRoutine(id);
     if (householdId) await reloadTodos(householdId);
@@ -183,7 +216,7 @@ export function WeeklyChoresSettings() {
         </button>
       </div>
       <p className="text-[10px] text-muted-foreground/70 leading-relaxed mb-1">
-        every 1w は何週に1回か、軽・普・重・無 は家事の重さです（どちらも押すと切り替わります）。
+        名前を押すと、名前と曜日を直せます。every 1w は何週に1回か、軽・普・重・無 は家事の重さです（どちらも押すと切り替わります）。
         重さはホームの「今月の分担」の点数に使い、無 は数えません。
       </p>
       {weightError && <p className="text-[11px] text-red-500 mb-1">{weightError}</p>}
@@ -193,11 +226,50 @@ export function WeeklyChoresSettings() {
           return (
             <div key={value} className="flex gap-4 py-2.5 border-b border-border/40">
               <span className="text-[10px] text-muted-foreground w-6 flex-shrink-0 pt-0.5 tracking-wider">{label}</span>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 {chores.map(r => (
                   <div key={r.id} className="mb-2">
+                  {editingId === r.id ? (
+                  <div className="space-y-1.5">
+                    <input
+                      autoFocus
+                      value={editLabel}
+                      onChange={e => setEditLabel(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === "Enter") saveEdit(r);
+                        if (e.key === "Escape") setEditingId(null);
+                      }}
+                      aria-label="家事の名前"
+                      className="w-full bg-transparent text-[12px] outline-none border-b border-foreground pb-0.5"
+                    />
+                    <div className="flex items-center gap-3">
+                      <select
+                        value={editDay}
+                        onChange={e => setEditDay(Number(e.target.value))}
+                        aria-label="曜日"
+                        className="bg-background border border-border rounded px-1 py-0.5 text-[11px]"
+                      >
+                        {DAYS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+                      </select>
+                      <span className="flex-1" />
+                      <button onClick={() => setEditingId(null)} className="text-[10px] text-muted-foreground">
+                        cancel
+                      </button>
+                      <button onClick={() => saveEdit(r)} className="text-[10px] text-foreground">
+                        save
+                      </button>
+                    </div>
+                  </div>
+                  ) : (
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 min-w-0 text-[12px] truncate">{r.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => startEdit(r)}
+                      aria-label={`${r.label}の名前と曜日を直す`}
+                      className="flex-1 min-w-0 text-left text-[12px] truncate underline decoration-dotted decoration-border underline-offset-4"
+                    >
+                      {r.label}
+                    </button>
                     <input
                       type="time"
                       value={formatNotifyAt(r.notify_at)}
@@ -212,6 +284,7 @@ export function WeeklyChoresSettings() {
                       ×
                     </button>
                   </div>
+                  )}
                   <div className="flex items-center gap-1.5 mt-1">
                     <IntervalChip weeks={intervalOf(r)} onChange={w => changeInterval(r, w)} label={r.label} />
                     <WeightChip weight={r.weight ?? 2} onChange={w => changeWeight(r.id, w)} label={r.label} />
