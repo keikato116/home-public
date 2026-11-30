@@ -10,21 +10,21 @@ import {
 } from "@/lib/choreBalance";
 import { cn } from "@/lib/utils";
 
-// 今月の家事の分担。CHORES 欄の下に細いバー1本、押すと家事ごとの内訳。
+// 今月の家事の分担。CHORES 欄の下に細いバー1本、押すと家事ごとの内訳（回数と短いバー）。
 // 勝ち負けに見えないよう、色は2人とも落ち着いたものにし、言葉も「分担」だけにする。
 // 「やった人がチェックする」約束で使う（記録されるのはチェックした人）。
 
-const MAX_DOTS = 10;
-
-function Dots({ n, align }: { n: number; align: "left" | "right" }) {
-  if (n === 0) return <span />;
-  const shown = Math.min(n, MAX_DOTS);
+/** 家事1つ分の内訳。回数と、2人の割合の短いバー（毎日の家事は月30回にもなるので点では出さない） */
+function SplitRow({ left, right }: { left: number; right: number }) {
+  const total = left + right;
+  const pct = total === 0 ? 0 : Math.round((left / total) * 100);
   return (
-    <span className={cn("flex items-center gap-[3px]", align === "right" && "flex-row-reverse")}>
-      {Array.from({ length: shown }, (_, i) => (
-        <span key={i} className="w-[6px] h-[6px] rounded-full bg-foreground" style={{ opacity: 0.55 }} />
-      ))}
-      {n > MAX_DOTS && <span className="text-[9px] text-muted-foreground tabular-nums">{n}</span>}
+    <span className="flex items-center gap-2">
+      <span className="w-6 text-right text-[11px] tabular-nums text-muted-foreground">{left}</span>
+      <span className="w-20 h-1 rounded-full overflow-hidden bg-border flex">
+        <span className="h-full bg-foreground" style={{ width: `${pct}%`, opacity: 0.6 }} />
+      </span>
+      <span className="w-6 text-[11px] tabular-nums text-muted-foreground">{right}</span>
     </span>
   );
 }
@@ -110,25 +110,24 @@ export function ChoreBalanceBar() {
           {balance.chores.length === 0 && (
             <p className="text-[11px] text-muted-foreground">今月チェックされた家事はまだありません</p>
           )}
+          {balance.chores.length > 0 && (
+            <div className="flex items-center justify-end gap-2 text-[9px] text-muted-foreground">
+              <span className="w-6 text-right truncate">{names[0]}</span>
+              <span className="w-20" />
+              <span className="w-6 truncate">{names[1]}</span>
+            </div>
+          )}
           {balance.chores.map((r) => (
-            <div key={r.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
-              <span className="text-[12px] truncate">
+            <div key={r.id} className="flex items-center gap-2">
+              <span className="flex-1 min-w-0 text-[12px] truncate">
                 {r.label}
                 {(r.weight === 1 || r.weight === 3) && (
                   <span className="ml-1 text-[9px] text-muted-foreground">{r.weight === 3 ? "重" : "軽"}</span>
                 )}
               </span>
-              <span className="w-[5.5rem] min-h-[1rem] flex items-center justify-end"><Dots n={r.counts[ids[0]] ?? 0} align="right" /></span>
-              <span className="w-[5.5rem] min-h-[1rem] flex items-center justify-start border-l border-border pl-2"><Dots n={r.counts[ids[1]] ?? 0} align="left" /></span>
+              <SplitRow left={r.counts[ids[0]] ?? 0} right={r.counts[ids[1]] ?? 0} />
             </div>
           ))}
-          {balance.chores.length > 0 && (
-            <div className="grid grid-cols-[1fr_auto_auto] gap-2 text-[9px] text-muted-foreground">
-              <span />
-              <span className="w-[5.5rem] text-right truncate">{names[0]}</span>
-              <span className="w-[5.5rem] pl-2 truncate">{names[1]}</span>
-            </div>
-          )}
         </div>
       )}
     </div>
