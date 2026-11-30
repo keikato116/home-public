@@ -54,7 +54,7 @@ export function NameSetup() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={MAX_DISPLAY_NAME * 2}
-            placeholder="けい"
+            placeholder="name"
             className="w-full bg-background border border-border rounded px-3 py-3 text-[13px] tracking-wide"
           />
           <p className="text-[10px] text-muted-foreground/70">

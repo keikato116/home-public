@@ -45,7 +45,7 @@ export function NameSettings() {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           maxLength={MAX_DISPLAY_NAME * 2}
-          placeholder="けい"
+          placeholder="name"
           className="flex-1 bg-background border border-border rounded px-3 py-2 text-[12px] tracking-wide"
         />
         <button
