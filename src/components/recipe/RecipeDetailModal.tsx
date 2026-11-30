@@ -158,7 +158,7 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
           </button>
         </div>
 
-        {/* 料理名 → 作った記録 → 写真（複数あれば横にスワイプ）→ 中身 */}
+        {/* 料理名 → 作った記録 → 材料 → 写真 → 作り方 */}
         <div className="px-7 pt-2 pb-4 space-y-1.5">
           <h2 className="text-[22px] tracking-wide leading-snug">{recipe.title}</h2>
           {meta && <p className="text-[11px] text-muted-foreground tracking-wide">{meta}</p>}
@@ -197,27 +197,7 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
           </div>
         </div>
 
-        {photos.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto snap-x snap-mandatory px-7 pb-1 scrollbar-hide">
-            {photos.map((url, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setZoomedPhoto(url)}
-                className={cn("snap-center shrink-0", photos.length > 1 ? "w-[85%]" : "w-full")}
-              >
-                <RecipePhoto
-                  src={url}
-                  alt={recipe.title}
-                  className="w-full aspect-[4/3] object-cover rounded-2xl"
-                  placeholderClassName="w-full aspect-[4/3] rounded-2xl bg-muted"
-                />
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="px-7 pt-5 pb-10 space-y-7">
+        <div className="px-7 pt-3 pb-10 space-y-7">
           {editing && (
             <div className="space-y-4 bg-muted/30 rounded-xl px-4 py-4">
               <div className="flex gap-3">
@@ -336,6 +316,27 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
               </div>
 
               <p className="text-[13px] leading-[1.9] whitespace-pre-wrap">{displayIngredients}</p>
+            </div>
+          )}
+
+          {/* 写真は材料の下（複数あれば横にスワイプ） */}
+          {photos.length > 0 && (
+            <div className="-mx-7 flex gap-2 overflow-x-auto snap-x snap-mandatory px-7 pb-1 scrollbar-hide">
+              {photos.map((url, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setZoomedPhoto(url)}
+                  className={cn("snap-center shrink-0", photos.length > 1 ? "w-[85%]" : "w-full")}
+                >
+                  <RecipePhoto
+                    src={url}
+                    alt={recipe.title}
+                    className="w-full aspect-[4/3] object-cover rounded-2xl"
+                    placeholderClassName="w-full aspect-[4/3] rounded-2xl bg-muted"
+                  />
+                </button>
+              ))}
             </div>
           )}
 
