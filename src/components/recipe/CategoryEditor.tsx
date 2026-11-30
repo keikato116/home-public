@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Combine, Plus, X } from "lucide-react";
 import { useRecipeCategoryStore } from "@/store/recipeCategoryStore";
 import type { CategoryNode } from "@/lib/recipeCategories";
 
 // レシピの分類の編集（世帯で共有、2段まで）。
 // 名前を変えると、その分類のレシピもまとめて変わる。消した分類のレシピは「未分類」に移る。
+// 同じ意味の分類が2つできたら（汁物とスープなど）「まとめる」で1つにできる。
 
 export function CategoryEditor({ onClose }: { onClose: () => void }) {
-  const { tree, editable, add, rename, remove, move } = useRecipeCategoryStore();
+  const { tree, editable, add, rename, remove, move, merge } = useRecipeCategoryStore();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // 名前を変えている行の id と入力中の名前
@@ -19,6 +20,9 @@ export function CategoryEditor({ onClose }: { onClose: () => void }) {
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  // まとめる元の行の id と、選んだまとめる先
+  const [mergingId, setMergingId] = useState<string | null>(null);
+  const [mergeInto, setMergeInto] = useState("");
 
   const run = async (fn: () => Promise<string | null | void>) => {
     setBusy(true);
@@ -32,6 +36,17 @@ export function CategoryEditor({ onClose }: { onClose: () => void }) {
   const saveRename = async (node: CategoryNode) => {
     if (draft.trim() === node.name) { setEditingId(null); return; }
     if (await run(() => rename(node.id, draft))) setEditingId(null);
+  };
+
+  /** まとめる先の候補。上の分類なら他の上の分類、下の分類なら他の下の分類（上の分類の名前つき） */
+  const mergeTargets = (node: CategoryNode, child: boolean) =>
+    child
+      ? tree.flatMap((top) => top.children.filter((c) => c.id !== node.id).map((c) => ({ id: c.id, label: `${top.name} › ${c.name}` })))
+      : tree.filter((c) => c.id !== node.id).map((c) => ({ id: c.id, label: c.name }));
+
+  const saveMerge = async (node: CategoryNode) => {
+    if (!mergeInto) return;
+    if (await run(() => merge(node.id, mergeInto))) { setMergingId(null); setMergeInto(""); }
   };
 
   const saveNew = async () => {
@@ -86,13 +101,45 @@ export function CategoryEditor({ onClose }: { onClose: () => void }) {
               <button onClick={() => move(node.id, 1)} disabled={busy || index === siblings.length - 1} aria-label="下へ" className="disabled:opacity-20">
                 <ArrowDown size={13} />
               </button>
-              <button onClick={() => { setConfirmingId(node.id); setEditingId(null); }} disabled={busy} aria-label="消す">
+              <button
+                onClick={() => { setMergingId(mergingId === node.id ? null : node.id); setMergeInto(""); setConfirmingId(null); setEditingId(null); }}
+                disabled={busy || mergeTargets(node, child).length === 0}
+                aria-label="ほかの分類にまとめる"
+                className="disabled:opacity-20"
+              >
+                <Combine size={13} />
+              </button>
+              <button onClick={() => { setConfirmingId(node.id); setEditingId(null); setMergingId(null); }} disabled={busy} aria-label="消す">
                 <X size={13} />
               </button>
             </div>
           )
         )}
       </div>
+      {mergingId === node.id && (
+        <div className="py-2 space-y-1.5">
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            「{node.name}」のレシピを、選んだ分類に移して、「{node.name}」を消します
+            {!child && node.children.length > 0 ? "（下の分類も一緒に移ります。同じ名前があればそれに合流します）" : ""}。
+          </p>
+          <div className="flex items-center gap-2">
+            <select
+              value={mergeInto}
+              onChange={(e) => setMergeInto(e.target.value)}
+              className="flex-1 min-w-0 bg-background border border-border rounded px-2 py-1 text-[12px]"
+              style={{ fontSize: "16px" }}
+              aria-label="まとめる先"
+            >
+              <option value="">まとめる先を選ぶ</option>
+              {mergeTargets(node, child).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+            <button onClick={() => saveMerge(node)} disabled={busy || !mergeInto} className="text-[11px] underline disabled:opacity-40">
+              まとめる
+            </button>
+            <button onClick={() => setMergingId(null)} className="text-[11px] text-muted-foreground underline">やめる</button>
+          </div>
+        </div>
+      )}
       {confirmingId === node.id && (
         <p className="text-[10px] text-muted-foreground leading-relaxed py-1">
           この分類{!child && node.children.length > 0 ? "と、その下の分類" : ""}を消します。入っているレシピは消えず、
@@ -142,7 +189,8 @@ export function CategoryEditor({ onClose }: { onClose: () => void }) {
       <div className="flex-1 overflow-y-auto px-7 pb-10">
         <p className="text-[11px] text-muted-foreground leading-relaxed mb-4">
           分類は2人で共有します。名前を押すと変えられ、その分類のレシピもまとめて変わります。
-          分類の下に、もう1段だけ分類を作れます。
+          分類の下に、もう1段だけ分類を作れます。同じ意味の分類が2つあるときは、
+          まとめるボタンで1つにできます。
         </p>
         {!editable && (
           <p className="text-[11px] text-muted-foreground leading-relaxed mb-4">

@@ -22,6 +22,8 @@ interface RecipeCategoryState {
   rename: (id: string, name: string) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
   move: (id: string, direction: -1 | 1) => Promise<void>;
+  /** fromId の分類を intoId にまとめる（レシピも移して、fromId を消す）。同じ段どうしだけ */
+  merge: (fromId: string, intoId: string) => Promise<string | null>;
 }
 
 /** 失敗の理由を、画面に出す文にする */
@@ -29,7 +31,11 @@ function messageFor(error: { code?: string; message?: string } | null): string {
   switch (error?.code) {
     case "23505": return "同じ名前の分類がすでにあります";
     case "22023":
-    case "23514": return error.message?.includes("too many") ? "分類が多すぎます" : "名前は1〜20文字で入れてください";
+    case "23514":
+      if (error.message?.includes("too many")) return "分類が多すぎます";
+      if (error.message?.includes("same level")) return "上の分類と下の分類はまとめられません";
+      if (error.message?.includes("itself")) return "同じ分類にはまとめられません";
+      return "名前は1〜20文字で入れてください";
     case "42501": return "分類を変えるには加入が必要です";
     case "P0002": return "この分類は見つかりませんでした";
     default: return "うまくいきませんでした。時間をおいてお試しください";
@@ -89,6 +95,14 @@ export const useRecipeCategoryStore = create<RecipeCategoryState>((set, get) => 
   remove: async (id) => {
     const { error } = await createClient().rpc("delete_recipe_category", { p_id: id });
     if (error) return messageFor(error);
+    await Promise.all([get().load(), useRecipeStore.getState().load()]);
+    return null;
+  },
+
+  merge: async (fromId, intoId) => {
+    const { error } = await createClient().rpc("merge_recipe_category", { p_from: fromId, p_into: intoId });
+    if (error) return messageFor(error);
+    // レシピの分類名も書き換わったので、両方読み直す
     await Promise.all([get().load(), useRecipeStore.getState().load()]);
     return null;
   },
