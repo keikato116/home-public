@@ -43,17 +43,37 @@ function StepDots({ step, showReferral }: { step: OnboardingStep; showReferral: 
 }
 
 function WelcomeStep({ onNext }: { onNext: () => void }) {
-  // 言葉で説明しない。アプリのアイコンと名前とボタンだけ
+  // 言葉で説明しない。アプリのアイコン（2本の「へ」の字。public/icon-512.png と同じ形・位置・色）と
+  // 名前とボタンだけ。黒い線が描かれ、灰色の線が後ろから滑り込んで重なる（丸瓦 imbrex の重なり）。
+  // 動きは globals.css の .welcome-*（動きを減らす設定の端末では最初から止まった状態）
   return (
     <div className="min-h-screen flex flex-col items-center px-7">
-      <div className="flex-1 flex flex-col items-center justify-center gap-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon-512.png" alt="" className="w-24 h-24 rounded-[22%] shadow-sm" />
-        <h1 className="text-[34px] tracking-[0.35em] pl-[0.35em] font-light">imbrex</h1>
+      <div className="flex-1 flex flex-col items-center justify-center gap-7">
+        <svg viewBox="40 150 432 210" className="w-32 overflow-visible" aria-hidden>
+          <polyline
+            className="welcome-back"
+            points="180,333 312.5,178 445,333"
+            fill="none"
+            stroke="#c6c1b9"
+            strokeWidth="24"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polyline
+            className="welcome-front text-foreground"
+            points="67,333 199.5,178 332,333"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="24"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <h1 className="welcome-word text-[30px] tracking-[0.35em] pl-[0.35em] font-light">imbrex</h1>
       </div>
       <button
         onClick={onNext}
-        className="w-full max-w-xs mb-16 bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em]"
+        className="welcome-cta w-full max-w-xs mb-16 bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em]"
       >
         はじめる
       </button>
