@@ -108,7 +108,7 @@ export function InviteSettings() {
   }, [ensureCode, loadStatus, loadRewards, processMine]);
 
   const message = code
-    ? `家事と予定を2人で分け合うアプリ Imbrex。最初の設定で紹介コード ${code} を入れて加入すると、1ヶ月分の無料期間が付きます。`
+    ? `Imbrex 紹介コード ${code}（最初の設定で入力すると1か月無料）`
     : "";
 
   const copy = async () => {
@@ -138,21 +138,15 @@ export function InviteSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-[10px] tracking-widest text-muted-foreground uppercase">referral</p>
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          ほかのカップルにこのコードを教えてください。その人が最初の設定でコードを入れて加入し、1週間たつと、
-          あなたとその人の両方に1ヶ月分の無料期間が付きます。何人でも紹介できます。
-        </p>
-        <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
-          一緒に使う相手のペアコード（household）とは別のものです。
-        </p>
-      </div>
+      <p className="text-[10px] tracking-widest text-muted-foreground uppercase">referral</p>
 
       <div className="border border-border rounded-2xl px-5 py-5 space-y-4">
-        <p className="text-[9px] tracking-[0.3em] text-muted-foreground uppercase">your code</p>
+        <div className="flex items-baseline justify-between">
+          <p className="text-[9px] tracking-[0.3em] text-muted-foreground uppercase">your code</p>
+          <p className="text-[10px] text-muted-foreground">+1 month free</p>
+        </div>
         {failed ? (
-          <p className="text-[11px] text-muted-foreground">コードを用意できませんでした（準備中）。</p>
+          <p className="text-[11px] text-muted-foreground">—</p>
         ) : (
           <p className="text-[28px] tracking-[0.3em] tabular-nums">{code ?? "······"}</p>
         )}
@@ -185,11 +179,11 @@ export function InviteSettings() {
         </div>
         {(status?.waiting_count ?? 0) > 0 && (
           <p className="text-[11px] text-muted-foreground py-2">
-            準備中 {status!.waiting_count}件（加入から1週間後に届きます）
+            準備中 {status!.waiting_count}
           </p>
         )}
         {rewards.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground py-2">まだありません</p>
+          <p className="text-[11px] text-muted-foreground py-2">—</p>
         ) : (
           rewards.map((r) => <RewardRow key={r.id} r={r} />)
         )}
