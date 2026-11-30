@@ -19,13 +19,15 @@ import { NameSettings } from "./NameSettings";
 import { MealSettings } from "./MealSettings";
 import { TabSettings } from "./TabSettings";
 import { DeleteAccount } from "./DeleteAccount";
+import { InviteSettings } from "./InviteSettings";
+import { useReferralStore } from "@/store/referralStore";
 import { LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 
 // 設定。項目が増えて1枚に並べると見通しが悪くなったので、
 // 最初は「項目名 + 今の状態のひとこと」の一覧だけを出し、押すとその項目だけの画面を開く。
 
 type SectionId =
-  | "name" | "household" | "premium"
+  | "name" | "household" | "premium" | "invite"
   | "weekly" | "monthly" | "sets" | "notification"
   | "tabs" | "meal" | "calendar";
 
@@ -39,6 +41,7 @@ const SECTION: Record<SectionId, () => ReactNode> = {
   name: () => <NameSettings />,
   household: () => <HouseholdSettings />,
   premium: () => <SubscriptionSettings />,
+  invite: () => <InviteSettings />,
   weekly: () => <WeeklyChoresSettings />,
   monthly: () => <MonthlyChoresSettings />,
   sets: () => <ChoreSetsSettings />,
@@ -55,6 +58,7 @@ function useRows(): { group: string; rows: Row[] }[] {
   const calendar = useCalendarStore((s) => s.settings);
   const { hiddenTabs, mealAutoDetect } = usePrefsStore();
   const entitled = useSubscriptionStore((s) => s.entitled);
+  const referralCode = useReferralStore((s) => s.status?.code ?? null);
 
   const partner = members.find((m) => m.userId !== user?.id)?.displayName?.split(" ")[0];
   const count = (n: number, empty = "なし") => (n === 0 ? empty : `${n}件`);
@@ -74,6 +78,7 @@ function useRows(): { group: string; rows: Row[] }[] {
         ...(BILLING_ENABLED
           ? [{ id: "premium" as const, title: "premium", summary: entitled ? "ご利用中" : "未加入" }]
           : []),
+        { id: "invite", title: "invite", summary: referralCode ? `紹介コード ${referralCode}` : "紹介で1ヶ月無料" },
       ],
     },
     {

@@ -83,8 +83,8 @@ export function HouseholdSetup() {
     <div className="min-h-screen flex flex-col items-center justify-center px-7">
       <div className="w-full max-w-xs space-y-8">
         <div className="space-y-1">
-          <p className="text-[10px] tracking-widest text-muted-foreground uppercase">setup</p>
-          <h1 className="text-xl tracking-wide">get started</h1>
+          <p className="text-[10px] tracking-widest text-muted-foreground uppercase">partner</p>
+          <h1 className="text-2xl tracking-wide">だれと使いますか？</h1>
           <p className="text-[11px] text-muted-foreground">{user?.email}</p>
         </div>
 
@@ -129,7 +129,7 @@ export function HouseholdSetup() {
                   onClick={() => setHouseholdId(createdId, createdCode)}
                   className="w-full bg-foreground text-background rounded px-4 py-3 text-[12px] tracking-wider"
                 >
-                  はじめる
+                  次へ
                 </button>
               </div>
             )}

@@ -67,7 +67,7 @@ export function NameSetup() {
           disabled={!valid || saving}
           className="w-full bg-foreground text-background rounded min-h-[44px] px-4 py-3 text-[13px] disabled:opacity-40"
         >
-          {saving ? "保存中…" : "はじめる"}
+          {saving ? "保存中…" : "次へ"}
         </button>
 
         {failed && (

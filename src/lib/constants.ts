@@ -69,3 +69,14 @@ export const TERMS_URL = "/terms";
 export const PRIVACY_URL = "/privacy";
 // iOS のサブスク管理画面（解約はここからしかできない、と案内する必要がある）
 export const MANAGE_SUBSCRIPTION_URL = "https://apps.apple.com/account/subscriptions";
+
+// App Store でのこのアプリの ID（App Store Connect の「App 情報 → Apple ID」の数字）。
+// 紹介の特典のオファーコードを、App Store の引き換え画面で開くのに使う。空のうちは
+// コードだけを見せて、App Store で手入力してもらう。
+export const APP_STORE_APP_ID = "";
+
+/** オファーコードの引き換え画面の URL。ID が未設定なら null */
+export function offerCodeRedeemUrl(code: string): string | null {
+  if (!APP_STORE_APP_ID) return null;
+  return `https://apps.apple.com/redeem?ctx=offercodes&id=${APP_STORE_APP_ID}&code=${encodeURIComponent(code)}`;
+}

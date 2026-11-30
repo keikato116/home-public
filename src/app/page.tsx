@@ -5,8 +5,8 @@ import { useAuthStore } from "@/store/authStore";
 import { useCalendarStore } from "@/store/calendarStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { AuthGate } from "@/components/auth/AuthGate";
-import { HouseholdSetup } from "@/components/onboarding/HouseholdSetup";
-import { NameSetup } from "@/components/onboarding/NameSetup";
+import { Onboarding, type OnboardingStep } from "@/components/onboarding/Onboarding";
+import { useReferralStore, withinReferralWindow } from "@/store/referralStore";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { HomeTab } from "@/components/home/HomeTab";
 import { ShoppingTab } from "@/components/shopping/ShoppingTab";
@@ -145,8 +145,26 @@ function MainApp() {
   );
 }
 
+function Loading() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <p className="text-[11px] text-muted-foreground tracking-widest">loading...</p>
+    </div>
+  );
+}
+
 export default function Page() {
   const { user, householdId, loading, displayName, init } = useAuthStore();
+  const [welcomeDone, setWelcomeDone] = useState(false);
+
+  // 紹介コードのスライドは、作ったばかりのアカウントで、まだ飛ばしていない人にだけ出す。
+  // 出すかどうかは DB に聞く（入れ済み・加入済みなら出さない）。古いアカウントは聞かずに飛ばす
+  const referralStatus = useReferralStore((s) => s.status);
+  const referralCandidate =
+    !!user && withinReferralWindow(user.created_at) && !useReferralStore.getState().isSkipped(user.id);
+  useEffect(() => {
+    if (referralCandidate && householdId) useReferralStore.getState().loadStatus();
+  }, [referralCandidate, householdId]);
 
   useEffect(() => {
     // localStorage は描画後に読む（SSR の出力とズレるため）
@@ -159,18 +177,27 @@ export default function Page() {
     initDeepLinkAuth(() => { init(); });
   }, [init]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-[11px] text-muted-foreground tracking-widest">loading...</p>
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
 
   if (!user) return <AuthGate />;
-  if (!householdId) return <HouseholdSetup />;
-  // null は「まだ読めていない」。"" のときだけ尋ねる。両者を混ぜると、
+
+  // 最初の設定（スライド）。ようこそ → 相手 → 名前 → 紹介コード → 加入（MainApp の LockedScreen）
+  // 名前の null は「まだ読めていない」。"" のときだけ尋ねる。両者を混ぜると、
   // 起動のたびに名前入力が一瞬ちらつく。
-  if (displayName === "") return <NameSetup />;
+  let step: OnboardingStep | null = null;
+  if (!householdId) step = welcomeDone ? "household" : "welcome";
+  else if (displayName === "") step = "name";
+  else if (referralCandidate && referralStatus === null) return <Loading />;
+  else if (referralCandidate && referralStatus?.eligible) step = "referral";
+
+  if (step) {
+    return (
+      <Onboarding
+        step={step}
+        showReferral={referralCandidate && referralStatus?.eligible !== false}
+        onWelcomeDone={() => setWelcomeDone(true)}
+      />
+    );
+  }
   return <MainApp />;
 }
