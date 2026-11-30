@@ -158,7 +158,12 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
           </button>
         </div>
 
-        {/* 写真は一番上に大きく。複数あれば横にスワイプ */}
+        {/* 料理名 → 写真（複数あれば横にスワイプ）→ 中身 */}
+        <div className="px-7 pt-2 pb-4 space-y-1.5">
+          <h2 className="text-[22px] tracking-wide leading-snug">{recipe.title}</h2>
+          {meta && <p className="text-[11px] text-muted-foreground tracking-wide">{meta}</p>}
+        </div>
+
         {photos.length > 0 && (
           <div className="flex gap-2 overflow-x-auto snap-x snap-mandatory px-7 pb-1 scrollbar-hide">
             {photos.map((url, i) => (
@@ -179,12 +184,7 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
           </div>
         )}
 
-        <div className="px-7 pt-4 pb-10 space-y-7">
-          <div className="space-y-1.5">
-            <h2 className="text-[22px] tracking-wide leading-snug">{recipe.title}</h2>
-            {meta && <p className="text-[11px] text-muted-foreground tracking-wide">{meta}</p>}
-          </div>
-
+        <div className="px-7 pt-5 pb-10 space-y-7">
           {editing && (
             <div className="space-y-4 bg-muted/30 rounded-xl px-4 py-4">
               <div className="flex gap-3">
