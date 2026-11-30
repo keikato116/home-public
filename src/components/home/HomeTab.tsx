@@ -39,7 +39,7 @@ export function HomeTab() {
   const {
     load, subscribeRealtime,
     routineDefinitions, completedRoutineIds, completedByMap, memberNameMap, overdueIds,
-    markRoutineDone, markRoutineUndone, addChore,
+    markRoutineDone, markRoutineUndone, addChore, deleteChore,
   } = useTodoStore();
 
   const today = useRef(getJSTToday()).current;
@@ -254,8 +254,17 @@ export function HomeTab() {
                       {formatNotifyAt(r.notify_at)}
                     </span>
                   )}
-                  {/* 削除（×）はホームに置かない。毎週の家事が丸ごと消え、チェックの記録まで消えるため。
-                      家事を消すのは設定の WEEKLY CHORES から */}
+                  {/* 削除（×）は一度きりの家事（「+ add」で入れたもの）にだけ置く。間違えて入れたとき用。
+                      毎週・毎月の家事はここで消すと丸ごと消え、チェックの記録まで消えるので、設定から消す */}
+                  {r.frequency === "once" && (
+                    <button
+                      onClick={() => deleteChore(r.id)}
+                      className="text-muted-foreground opacity-60 hover:opacity-100 transition-opacity text-[14px] leading-none w-4 flex-shrink-0"
+                      aria-label={`${r.label}を消す`}
+                    >
+                      ×
+                    </button>
+                  )}
                 </div>
               ))}
               {activeTasks.length === 0 && doneTasks.length === 0 && addingTask !== type && (
