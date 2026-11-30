@@ -1,7 +1,9 @@
 "use client";
 
 import { Recipe } from "@/types";
-import { RecipePhoto } from "./RecipePhoto";
+
+// レシピ一覧の1行。写真は出さない（一覧で探すのは名前なので、写真は詳細でだけ見せる）。
+// 左に料理名、右に調理時間と作った回数。
 
 interface Props {
   recipe: Recipe;
@@ -9,38 +11,20 @@ interface Props {
 }
 
 export function RecipeCard({ recipe, onClick }: Props) {
+  const meta = [
+    recipe.cook_time_min ? `${recipe.cook_time_min} min` : null,
+    (recipe.times_made ?? 0) > 0 ? `${recipe.times_made}×` : null,
+  ].filter(Boolean).join(" · ");
+
   return (
     <button
       onClick={onClick}
-      className="text-left border border-border rounded overflow-hidden hover:border-foreground/30 transition-colors"
+      className="w-full flex items-baseline gap-3 py-3.5 border-b border-border/40 text-left active:opacity-60 transition-opacity"
     >
-      <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
-        {recipe.thumbnail_url ? (
-          <RecipePhoto
-            src={recipe.thumbnail_url}
-            alt={recipe.title}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <span className="text-muted-foreground text-[10px] tracking-widest">
-            {recipe.category ?? "recipe"}
-          </span>
-        )}
-      </div>
-      <div className="p-3 space-y-1">
-        <p className="text-[11px] tracking-wide leading-relaxed line-clamp-2">{recipe.title}</p>
-        <div className="flex items-center gap-2">
-          {recipe.cook_time_min && (
-            <span className="text-[9px] text-muted-foreground">{recipe.cook_time_min}min</span>
-          )}
-          {recipe.servings && (
-            <span className="text-[9px] text-muted-foreground">{recipe.servings}p</span>
-          )}
-          {(recipe.times_made ?? 0) > 0 && (
-            <span className="text-[9px] text-muted-foreground ml-auto">×{recipe.times_made}</span>
-          )}
-        </div>
-      </div>
+      <span className="flex-1 min-w-0 text-[14px] leading-snug truncate">{recipe.title}</span>
+      {meta && (
+        <span className="flex-shrink-0 text-[10px] text-muted-foreground tabular-nums tracking-wide">{meta}</span>
+      )}
     </button>
   );
 }

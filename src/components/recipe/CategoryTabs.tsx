@@ -19,10 +19,17 @@ interface Props {
   onEdit?: () => void;
 }
 
-const chip = (active: boolean) =>
+// 上の段は文字だけのタブ（選んだものに下線）、下の段はさらに小さい文字の切り替え。
+// 枠や塗りつぶしは使わない（並ぶと重たく見えるので）
+const topTab = (active: boolean) =>
   cn(
-    "shrink-0 text-[10px] tracking-wider px-3 py-1.5 rounded border transition-colors",
-    active ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:text-foreground"
+    "shrink-0 pb-1.5 text-[13px] tracking-wide border-b-2 transition-colors",
+    active ? "text-foreground border-foreground" : "text-muted-foreground border-transparent hover:text-foreground"
+  );
+const subTab = (active: boolean) =>
+  cn(
+    "shrink-0 text-[11px] tracking-wide transition-colors",
+    active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
   );
 
 export function CategoryTabs({ recipes, category, subcategory, onChange, onEdit }: Props) {
@@ -43,9 +50,9 @@ export function CategoryTabs({ recipes, category, subcategory, onChange, onEdit 
 
   return (
     <>
-      <div className="flex gap-2 overflow-x-auto px-7 pb-3 scrollbar-hide">
+      <div className="flex gap-5 overflow-x-auto px-7 scrollbar-hide border-b border-border/40">
         {tabs.map((tab) => (
-          <button key={tab} onClick={() => onChange(tab, null)} className={chip(active === tab)}>
+          <button key={tab} onClick={() => onChange(tab, null)} className={topTab(active === tab)}>
             {tabLabel(tab)}
           </button>
         ))}
@@ -53,7 +60,7 @@ export function CategoryTabs({ recipes, category, subcategory, onChange, onEdit 
           <button
             onClick={onEdit}
             aria-label="分類を編集"
-            className="shrink-0 flex items-center px-2 text-muted-foreground hover:text-foreground transition-colors"
+            className="shrink-0 flex items-center pb-1.5 text-muted-foreground hover:text-foreground transition-colors"
           >
             <Settings2 size={13} />
           </button>
@@ -61,12 +68,15 @@ export function CategoryTabs({ recipes, category, subcategory, onChange, onEdit 
       </div>
 
       {active && subs.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto px-7 pb-3 scrollbar-hide">
-          <button onClick={() => onChange(active, null)} className={chip(!subcategory)}>all</button>
+        <div className="flex items-center gap-2 overflow-x-auto px-7 pt-3 scrollbar-hide">
+          <button onClick={() => onChange(active, null)} className={subTab(!subcategory)}>all</button>
           {subs.map((sub) => (
-            <button key={sub} onClick={() => onChange(active, sub)} className={chip(subcategory === sub)}>
-              {sub}
-            </button>
+            <span key={sub} className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] text-muted-foreground" aria-hidden>·</span>
+              <button onClick={() => onChange(active, sub)} className={subTab(subcategory === sub)}>
+                {sub}
+              </button>
+            </span>
           ))}
         </div>
       )}

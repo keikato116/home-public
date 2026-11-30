@@ -9,6 +9,7 @@ import { ExternalLink, X, Loader2, Pencil, Check } from "lucide-react";
 import { stepLines, hostOf, safeExternalUrl } from "@/lib/recipeSteps";
 import { RecipePhoto } from "./RecipePhoto";
 import { ZoomablePhoto } from "./ZoomablePhoto";
+import { cn } from "@/lib/utils";
 
 interface Props {
   recipe: Recipe;
@@ -54,6 +55,13 @@ function scaleIngredients(text: string, ratio: number): string {
       );
     })
     .join("\n");
+}
+
+/** "2026-11-25" → 今年なら "11/25"、それ以外は "2025/11/25" */
+function shortDate(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return y === new Date().getFullYear() ? `${m}/${d}` : `${y}/${m}/${d}`;
 }
 
 export function RecipeDetailModal({ recipe, onClose }: Props) {
@@ -121,6 +129,12 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
   // http / https 以外のリンクは出さない（相手が書いたレシピの url もここに来る）
   const sourceUrl = safeExternalUrl(recipe.url);
 
+  const photos = [recipe.thumbnail_url, ...(recipe.photo_urls ?? [])].filter((u): u is string => !!u);
+  const meta = [
+    [recipe.category, recipe.subcategory].filter(Boolean).join(" · "),
+    recipe.cook_time_min ? `${recipe.cook_time_min} min` : null,
+  ].filter(Boolean).join("  ·  ");
+
   const ratio = recipe.servings ? targetServings / recipe.servings : 1;
   const displayIngredients =
     recipe.ingredients && recipe.servings && targetServings !== recipe.servings
@@ -130,23 +144,45 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
   return (
     <div className="fixed inset-0 bg-background z-50 flex flex-col">
       <div className="flex-1 overflow-y-auto">
-        <div className="px-7 py-6 space-y-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 space-y-2">
-              <h2 className="text-[18px] tracking-wide leading-snug">{recipe.title}</h2>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] tracking-widest text-muted-foreground uppercase">
-                  {recipe.category}{recipe.subcategory ? ` · ${recipe.subcategory}` : ""}
-                  {recipe.cook_time_min ? `  ${recipe.cook_time_min} min` : ""}
-                </span>
-                <button onClick={() => setEditing(e => !e)} className="text-muted-foreground hover:text-foreground">
-                  <Pencil size={10} />
-                </button>
-              </div>
-            </div>
-            <button onClick={onClose} className="text-muted-foreground hover:text-foreground mt-1">
-              <X size={16} />
-            </button>
+        {/* 閉じる・編集は上に固定（写真が大きいとスクロールしても届くように） */}
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 pt-4 pb-2 bg-background">
+          <button onClick={onClose} aria-label="閉じる" className="w-8 h-8 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground">
+            <X size={18} />
+          </button>
+          <button
+            onClick={() => setEditing(e => !e)}
+            className="flex items-center gap-1.5 text-[11px] tracking-wider text-muted-foreground hover:text-foreground"
+          >
+            <Pencil size={11} />
+            {editing ? "editing" : "edit"}
+          </button>
+        </div>
+
+        {/* 写真は一番上に大きく。複数あれば横にスワイプ */}
+        {photos.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto snap-x snap-mandatory px-7 pb-1 scrollbar-hide">
+            {photos.map((url, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setZoomedPhoto(url)}
+                className={cn("snap-center shrink-0", photos.length > 1 ? "w-[85%]" : "w-full")}
+              >
+                <RecipePhoto
+                  src={url}
+                  alt={recipe.title}
+                  className="w-full aspect-[4/3] object-cover rounded-2xl"
+                  placeholderClassName="w-full aspect-[4/3] rounded-2xl bg-muted"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="px-7 pt-4 pb-10 space-y-7">
+          <div className="space-y-1.5">
+            <h2 className="text-[22px] tracking-wide leading-snug">{recipe.title}</h2>
+            {meta && <p className="text-[11px] text-muted-foreground tracking-wide">{meta}</p>}
           </div>
 
           {editing && (
@@ -215,35 +251,33 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
             </div>
           )}
 
-          <div className="flex items-center gap-4">
-            <div>
-              <p className="text-[10px] tracking-widest text-muted-foreground uppercase mb-0.5">made</p>
-              <div className="flex items-center gap-2">
-                <p className="text-[13px]">{recipe.times_made ?? 0} times</p>
-                {(recipe.times_made ?? 0) > 0 && (
-                  <button
-                    onClick={handleUndoMade}
-                    disabled={recording}
-                    className="text-[15px] leading-none text-muted-foreground/50 hover:text-foreground transition-colors disabled:opacity-40 px-1"
-                    aria-label="undo made it"
-                  >
-                    −
-                  </button>
-                )}
-              </div>
+          {/* 作った記録。左に回数と最後に作った日、右に記録するボタン */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] tabular-nums leading-tight">
+                {recipe.times_made ?? 0}
+                <span className="ml-1 text-[11px] text-muted-foreground">times made</span>
+              </p>
+              {recipe.last_made_at && (
+                <p className="text-[11px] text-muted-foreground mt-0.5">last {shortDate(recipe.last_made_at)}</p>
+              )}
             </div>
-            {recipe.last_made_at && (
-              <div>
-                <p className="text-[10px] tracking-widest text-muted-foreground uppercase mb-0.5">last made</p>
-                <p className="text-[13px]">{recipe.last_made_at}</p>
-              </div>
+            {(recipe.times_made ?? 0) > 0 && (
+              <button
+                onClick={handleUndoMade}
+                disabled={recording}
+                className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full border border-border text-[14px] leading-none text-muted-foreground disabled:opacity-40"
+                aria-label="1回取り消す"
+              >
+                −
+              </button>
             )}
             <button
               onClick={handleMadeIt}
               disabled={recording}
-              className="ml-auto text-[11px] border border-border rounded px-3 py-1.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 flex items-center gap-1.5"
+              className="flex-shrink-0 flex items-center gap-1.5 rounded-full bg-foreground text-background text-[12px] tracking-wider px-5 py-2 disabled:opacity-40"
             >
-              {recording ? <Loader2 size={11} className="animate-spin" /> : null}
+              {recording ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
               made it
             </button>
           </div>
@@ -263,39 +297,43 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
           {recipe.ingredients && (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <p className="text-[10px] tracking-widest text-muted-foreground uppercase">
-                  ingredients
-                  {recipe.servings && targetServings !== recipe.servings
-                    ? ` (scaled to ${targetServings})`
-                    : recipe.servings
-                    ? ` (${recipe.servings} servings)`
-                    : ""}
-                </p>
-              </div>
-
-              {recipe.servings && (
-                <div className="flex items-center gap-2 mb-3">
-                  <input
-                    type="number"
-                    min={1}
-                    value={targetServings}
-                    onChange={(e) => setTargetServings(Math.max(1, Number(e.target.value)))}
-                    className="w-14 bg-transparent border-b border-border pb-0.5 text-[12px] focus:outline-none focus:border-foreground/40 text-center"
-                  />
-                  <span className="text-[11px] text-muted-foreground">servings</span>
-                  {targetServings !== recipe.servings && (
+                <p className="text-[10px] tracking-widest text-muted-foreground uppercase">ingredients</p>
+                {/* 人数を変えると分量を計算し直す（元の人数に戻すときは数字を押す） */}
+                {recipe.servings && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTargetServings((n) => Math.max(1, n - 1))}
+                      disabled={targetServings <= 1}
+                      className="w-6 h-6 flex items-center justify-center rounded-full border border-border text-[13px] leading-none disabled:opacity-30"
+                      aria-label="1人分減らす"
+                    >
+                      −
+                    </button>
                     <button
                       type="button"
                       onClick={() => setTargetServings(recipe.servings!)}
-                      className="text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+                      className={cn(
+                        "min-w-[3.5rem] text-center text-[12px] tabular-nums",
+                        targetServings !== recipe.servings && "underline underline-offset-4",
+                      )}
+                      aria-label="元の人数に戻す"
                     >
-                      reset
+                      {targetServings} servings
                     </button>
-                  )}
-                </div>
-              )}
+                    <button
+                      type="button"
+                      onClick={() => setTargetServings((n) => Math.min(20, n + 1))}
+                      className="w-6 h-6 flex items-center justify-center rounded-full border border-border text-[13px] leading-none"
+                      aria-label="1人分増やす"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
 
-              <p className="text-[12px] leading-relaxed whitespace-pre-wrap">{displayIngredients}</p>
+              <p className="text-[13px] leading-[1.9] whitespace-pre-wrap">{displayIngredients}</p>
             </div>
           )}
 
@@ -307,7 +345,7 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
                   step.heading ? (
                     <li key={i} className="text-[11px] text-muted-foreground pt-1">{step.text}</li>
                   ) : (
-                    <li key={i} className="flex gap-3 text-[12px] leading-relaxed">
+                    <li key={i} className="flex gap-3 text-[13px] leading-relaxed">
                       <span className="text-muted-foreground tabular-nums flex-shrink-0 w-4 text-right">{step.n}</span>
                       <span>{step.text}</span>
                     </li>
@@ -317,14 +355,10 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
             </div>
           )}
 
-          {(recipe.thumbnail_url || (recipe.photo_urls?.length ?? 0) > 0) && (
-            <div className="space-y-2">
-              <p className="text-[10px] tracking-widest text-muted-foreground uppercase">photo</p>
-              {[recipe.thumbnail_url, ...(recipe.photo_urls ?? [])].filter(Boolean).map((url, i) => (
-                <button key={i} type="button" onClick={() => setZoomedPhoto(url!)} className="w-full">
-                  <RecipePhoto src={url} alt={recipe.title} className="w-full h-auto rounded" placeholderClassName="w-full aspect-[4/3] rounded bg-muted" />
-                </button>
-              ))}
+          {recipe.memo && !editing && (
+            <div>
+              <p className="text-[10px] tracking-widest text-muted-foreground uppercase mb-2">memo</p>
+              <p className="text-[12px] leading-relaxed whitespace-pre-wrap text-muted-foreground">{recipe.memo}</p>
             </div>
           )}
 

@@ -10,7 +10,7 @@ import { CategoryTabs } from "./CategoryTabs";
 import { CategoryEditor } from "./CategoryEditor";
 import { inCategory } from "@/lib/recipeCategories";
 import { Recipe } from "@/types";
-import { Plus, Search, Settings2, X } from "lucide-react";
+import { Check, MoreHorizontal, Plus, Search, X } from "lucide-react";
 
 type SortKey = "times_made_desc" | "times_made_asc" | "cook_time_asc" | "cook_time_desc";
 
@@ -25,6 +25,7 @@ export function RecipeTab() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>("times_made_desc");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!householdId) return;
@@ -50,50 +51,70 @@ export function RecipeTab() {
     setActiveSubcategory(sub);
   }, []);
 
+  const SORTS: { key: SortKey; label: string }[] = [
+    { key: "times_made_desc", label: "よく作る順" },
+    { key: "times_made_asc", label: "あまり作らない順" },
+    { key: "cook_time_asc", label: "早くできる順" },
+    { key: "cook_time_desc", label: "時間がかかる順" },
+  ];
+
   return (
     <div className="flex flex-col h-full py-8">
-      <div className="flex items-center justify-between mb-4 px-7">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => householdId && user && loadPreset(user.id)}
-            disabled={loadingPreset}
-            className="text-[10px] text-muted-foreground border border-border rounded px-2.5 py-1 hover:text-foreground transition-colors disabled:opacity-40"
-          >
-            {loadingPreset ? "loading..." : "load recipes"}
-          </button>
+      {/* 上のバー: 左に件数、右に検索・その他（並べ替えと分類の編集）・追加 */}
+      <div className="flex items-center justify-between mb-5 px-7">
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-[20px] tracking-wide">recipes</h2>
+          <span className="text-[11px] text-muted-foreground tabular-nums">{recipes.length}</span>
+        </div>
+        <div className="flex items-center gap-4">
           <button
             onClick={() => { setSearchOpen(o => !o); setSearchQuery(""); }}
+            aria-label="材料・料理名で探す"
             className="text-muted-foreground hover:text-foreground transition-colors"
           >
-            <Search size={13} />
+            <Search size={16} />
           </button>
-          <button
-            onClick={() => setEditingCategories(true)}
-            aria-label="分類を編集"
-            className="text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Settings2 size={13} />
-          </button>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setSortKey(k => k === "times_made_desc" ? "times_made_asc" : "times_made_desc")}
-            className={`text-[10px] tracking-wider transition-colors ${sortKey.startsWith("times_made") ? "text-foreground" : "text-muted-foreground"}`}
-          >
-            made {sortKey === "times_made_desc" ? "↓" : sortKey === "times_made_asc" ? "↑" : "↓"}
-          </button>
-          <button
-            onClick={() => setSortKey(k => k === "cook_time_asc" ? "cook_time_desc" : "cook_time_asc")}
-            className={`text-[10px] tracking-wider transition-colors ${sortKey.startsWith("cook_time") ? "text-foreground" : "text-muted-foreground"}`}
-          >
-            time {sortKey === "cook_time_asc" ? "↑" : sortKey === "cook_time_desc" ? "↓" : "↑"}
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setMenuOpen(o => !o)}
+              aria-label="並べ替え・分類の編集"
+              aria-expanded={menuOpen}
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <MoreHorizontal size={18} />
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} aria-hidden />
+                <div className="absolute right-0 top-7 z-30 w-44 rounded-xl border border-border bg-background shadow-lg py-1.5">
+                  <p className="px-4 pt-1 pb-1 text-[9px] tracking-[0.2em] text-muted-foreground uppercase">sort</p>
+                  {SORTS.map(({ key, label }) => (
+                    <button
+                      key={key}
+                      onClick={() => { setSortKey(key); setMenuOpen(false); }}
+                      className="w-full flex items-center justify-between px-4 py-2 text-[12px] text-left"
+                    >
+                      {label}
+                      {sortKey === key && <Check size={13} />}
+                    </button>
+                  ))}
+                  <div className="my-1.5 border-t border-border" />
+                  <button
+                    onClick={() => { setEditingCategories(true); setMenuOpen(false); }}
+                    className="w-full px-4 py-2 text-[12px] text-left"
+                  >
+                    分類を編集
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
           <button
             onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1 text-[12px] tracking-wider hover:opacity-70 transition-opacity"
           >
-            <Plus size={12} />
-            <span className="tracking-wider">add</span>
+            <Plus size={14} />
+            add
           </button>
         </div>
       </div>
@@ -106,8 +127,8 @@ export function RecipeTab() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
-            placeholder="ingredient..."
-            className="flex-1 bg-muted/40 rounded-lg px-3 py-1.5 text-[12px] outline-none placeholder:text-muted-foreground"
+            placeholder="材料・料理名"
+            className="flex-1 border border-border rounded-full px-4 py-1.5 text-[12px] outline-none placeholder:text-muted-foreground"
           />
           <button onClick={() => { setSearchOpen(false); setSearchQuery(""); }} className="text-muted-foreground">
             <X size={13} />
@@ -124,19 +145,33 @@ export function RecipeTab() {
         />
       )}
 
-      {loading && <p className="text-[11px] text-muted-foreground px-7">loading...</p>}
-      {loadError && <p className="text-[11px] text-red-500 break-all px-7">{loadError}</p>}
-      {!loading && !loadError && filtered.length === 0 && (
-        <p className="text-[11px] text-muted-foreground px-7">no recipes yet.</p>
+      {loading && <p className="text-[11px] text-muted-foreground px-7 pt-4">loading...</p>}
+      {loadError && <p className="text-[11px] text-red-500 break-all px-7 pt-4">{loadError}</p>}
+
+      {/* 1品も無いときだけ、見本のレシピを入れる入口を出す */}
+      {!loading && !loadError && recipes.length === 0 && (
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 px-7 text-center">
+          <p className="text-[12px] text-muted-foreground">まだレシピがありません</p>
+          <button
+            onClick={() => householdId && user && loadPreset(user.id)}
+            disabled={loadingPreset}
+            className="text-[11px] tracking-wider border border-border rounded-full px-4 py-1.5 disabled:opacity-40"
+          >
+            {loadingPreset ? "loading..." : "見本のレシピを入れる"}
+          </button>
+        </div>
+      )}
+      {!loading && !loadError && recipes.length > 0 && filtered.length === 0 && (
+        <p className="text-[11px] text-muted-foreground px-7 pt-4">{q ? "見つかりませんでした" : "この分類のレシピはありません"}</p>
       )}
 
-      <div className="flex-1 overflow-y-auto px-7">
-        <div className="grid grid-cols-2 gap-3">
+      {recipes.length > 0 && (
+        <div className="flex-1 overflow-y-auto px-7 pt-2">
           {filtered.map((r) => (
             <RecipeCard key={r.id} recipe={r} onClick={() => setSelected(r)} />
           ))}
         </div>
-      </div>
+      )}
 
       {selected && <RecipeDetailModal recipe={selected} onClose={() => setSelected(null)} />}
       {adding && <AddRecipeModal onClose={() => setAdding(false)} />}

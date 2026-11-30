@@ -39,7 +39,7 @@ export function RecipePicker({ onSelect, onClose }: Props) {
         {filtered.length === 0 && (
           <p className="text-[11px] text-muted-foreground">no recipes yet.</p>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div>
           {filtered.map((r) => (
             <RecipeCard key={r.id} recipe={r} onClick={() => onSelect(r)} />
           ))}
