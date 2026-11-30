@@ -121,6 +121,10 @@ App プライバシー申告で通知に関して申告するものは無い。
 
 ### Guideline 4.8: Sign in with Apple（コードは対応済み・設定が残っている）
 
+> **2026-11-30: ログイン画面から Sign in with Apple を外した**（運営者の判断。Apple で登録した
+> 利用者はいなかった）。今の作りは Google だけなので、**アプリを更新して審査に出すときは 4.8 で
+> 却下されうる。出す前に戻すこと**（`AuthGate.tsx` のボタンを戻す。Supabase の Apple プロバイダは残してある）。
+
 `AuthGate.tsx` に Sign in with Apple を追加した（2026-09-12）。残っているのは設定作業:
 
 1. **Apple Developer**
