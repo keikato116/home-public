@@ -8,6 +8,7 @@ import { categoryChoices, subcategoryChoices } from "@/lib/recipeCategories";
 import { ExternalLink, X, Loader2, Pencil, Check } from "lucide-react";
 import { stepLines, hostOf, safeExternalUrl } from "@/lib/recipeSteps";
 import { RecipePhoto } from "./RecipePhoto";
+import { ZoomablePhoto } from "./ZoomablePhoto";
 
 interface Props {
   recipe: Recipe;
@@ -327,14 +328,7 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
             </div>
           )}
 
-          {zoomedPhoto && (
-            <div
-              className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center"
-              onClick={() => setZoomedPhoto(null)}
-            >
-              <RecipePhoto src={zoomedPhoto} alt="" className="max-w-full max-h-full object-contain" />
-            </div>
-          )}
+          {zoomedPhoto && <ZoomablePhoto src={zoomedPhoto} onClose={() => setZoomedPhoto(null)} />}
 
           {deleteError && <p className="text-[11px] text-red-500">{deleteError}</p>}
           {confirmDelete ? (
