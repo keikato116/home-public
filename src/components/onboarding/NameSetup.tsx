@@ -42,10 +42,7 @@ export function NameSetup() {
         <div className="space-y-1">
           <p className="text-[10px] tracking-widest text-muted-foreground uppercase">name</p>
           <h1 className="text-2xl tracking-wide">お名前は？</h1>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            相手に表示される名前です。予定や家事を、どちらのものか見分けるのに使います。
-            あとから設定で変えられます。
-          </p>
+          <p className="text-[11px] text-muted-foreground">相手に表示されます</p>
         </div>
 
         <div className="space-y-1.5">

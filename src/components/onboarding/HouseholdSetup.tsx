@@ -95,14 +95,14 @@ export function HouseholdSetup() {
               className="w-full border border-border rounded px-4 py-3 hover:bg-muted transition-colors text-left"
             >
               <span className="block text-[12px] tracking-wider">1人で使う</span>
-              <span className="block text-[10px] text-muted-foreground mt-0.5">あとから2人に切り替えられます</span>
+              <span className="block text-[10px] text-muted-foreground mt-0.5">あとから2人にできます</span>
             </button>
             <button
               onClick={() => { setMode("create"); createHousehold(true); }}
               className="w-full border border-border rounded px-4 py-3 hover:bg-muted transition-colors text-left"
             >
               <span className="block text-[12px] tracking-wider">2人で使う</span>
-              <span className="block text-[10px] text-muted-foreground mt-0.5">招待コードを相手に渡します</span>
+              <span className="block text-[10px] text-muted-foreground mt-0.5">相手にコードを渡す</span>
             </button>
             <button
               onClick={() => setMode("join")}
@@ -122,7 +122,7 @@ export function HouseholdSetup() {
                   <p className="text-[10px] tracking-widest text-muted-foreground uppercase">invite code</p>
                   <p className="text-2xl tracking-widest font-medium">{createdCode}</p>
                   <p className="text-[11px] text-muted-foreground">
-                    このコードを相手に渡してください。あとで設定からも確認できます。
+                    相手に渡してください
                   </p>
                 </div>
                 <button

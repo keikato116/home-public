@@ -43,12 +43,6 @@ function StepDots({ step, showReferral }: { step: OnboardingStep; showReferral: 
 }
 
 function WelcomeStep({ onNext }: { onNext: () => void }) {
-  const items = [
-    ["家事", "毎週・毎月の家事と、今月の分担"],
-    ["予定", "2人の Google カレンダーと年間の行事"],
-    ["献立・レシピ", "作った回数が残るレシピ帳"],
-    ["買い物・割り勘", "共有の買い物リストと生活費の精算"],
-  ];
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-7">
       <div className="w-full max-w-xs space-y-8">
@@ -56,14 +50,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
           <p className="text-[10px] tracking-widest text-muted-foreground uppercase">welcome</p>
           <h1 className="text-2xl tracking-wide leading-snug">2人の暮らしを、<br />1つのアプリで</h1>
         </div>
-        <ul className="space-y-3">
-          {items.map(([title, body]) => (
-            <li key={title} className="flex gap-3">
-              <span className="text-[12px] w-24 flex-shrink-0">{title}</span>
-              <span className="text-[11px] text-muted-foreground leading-relaxed">{body}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="text-[12px] text-muted-foreground tracking-wide">家事・予定・献立・買い物・割り勘</p>
         <button
           onClick={onNext}
           className="w-full bg-foreground text-background rounded min-h-[44px] px-4 py-3 text-[13px]"
@@ -109,20 +96,13 @@ function ReferralStep() {
           <p className="text-[10px] tracking-widest text-muted-foreground uppercase">referral</p>
           <h1 className="text-2xl tracking-wide">紹介コードを<br />持っていますか？</h1>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            ほかのカップルから紹介された場合は、コードを入れてください。加入して1週間たつと、あなたと紹介してくれた人の
-            両方に1ヶ月分の無料期間が付きます。コードを入れられるのは今だけです。
-          </p>
-          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
-            一緒に使う相手の招待コードとは別のものです。
+            おたがいに1か月無料。入力できるのは今だけです。
           </p>
         </div>
 
         {done ? (
           <div className="space-y-6">
-            <p className="text-[13px]">コードを受け付けました。</p>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              次の画面で加入（初月無料）して1週間たつと、1ヶ月分の無料期間が届きます（設定の invite に出ます）。
-            </p>
+            <p className="text-[13px]">受け付けました</p>
             <button
               onClick={next}
               className="w-full bg-foreground text-background rounded min-h-[44px] px-4 py-3 text-[13px]"
