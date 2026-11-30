@@ -39,7 +39,7 @@
 | 予定 | local_calendar_events, calendar_settings | 世帯（user_id は作成者） |
 | 行事（カレンダーの year） | household_events（名前・種類・時期・URL・メモ） | 世帯。書き込みは有料（`2026-11-30_household_events.sql`） |
 | 家事のセット | chore_sets（セット名と、中の家事の名前・重さ） | 世帯。書き込みは有料。部屋の区切りあり（`2026-12-01_chore_sets.sql`） |
-| 紹介 | referral_codes（自分の紹介コード）・referrals（だれのコードをだれが入れたか）・referral_rewards（付けた特典）・offer_codes（App Store のオファーコードの在庫と割り当て先） | 本人。アプリから読めるのは自分の特典（referral_rewards）だけ。ほかは関数経由（`2026-12-02_referrals.sql`） |
+| 紹介 | referral_codes（自分の紹介コード）・referrals（だれのコードをだれが入れたか）・referral_rewards（付けた特典と受け取った時刻）・offer_codes（App Store のオファーコードの在庫。2026-12-03 からは新しい特典に使わない） | 本人。アプリから読めるのは自分の特典（referral_rewards）だけ。ほかは関数経由（`2026-12-02_referrals.sql`・`2026-12-03_referral_promo_offer.sql`） |
 | 割り勘 | split_sessions, split_subscriptions, family_card_totals | 世帯 + **現在の部屋のみ** |
 | 割り勘の設定 | split_settings（締め日・負担比率） | 世帯 |
 | 固定費の項目 | split_utilities（通信・電気など） | 世帯（部屋をまたぐ） |

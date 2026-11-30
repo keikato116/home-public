@@ -19,7 +19,7 @@ const REWARD_LABEL: Record<ReferralReward["kind"], string> = {
 
 /** プロモーションオファーの受け取り。iPhone アプリの中で Apple の確認画面を出す */
 function PromoClaim({ r }: { r: ReferralReward }) {
-  const { markClaimed, switchToCode } = useReferralStore();
+  const { markClaimed } = useReferralStore();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const native = purchasesAvailable();
@@ -32,14 +32,7 @@ function PromoClaim({ r }: { r: ReferralReward }) {
     const result = await purchaseReferralMonth();
     setBusy(false);
     if (result === "ok") await markClaimed(r.id);
-    else if (result === "unavailable") setMessage("受け取れませんでした。下の「コードで受け取る」をお試しください");
-  };
-
-  const toCode = async () => {
-    setBusy(true);
-    const ok = await switchToCode(r.id);
-    setBusy(false);
-    if (!ok) setMessage("切り替えられませんでした。時間をおいてお試しください");
+    else if (result === "unavailable") setMessage("受け取れませんでした。時間をおいてもう一度お試しください");
   };
 
   return (
@@ -56,9 +49,6 @@ function PromoClaim({ r }: { r: ReferralReward }) {
         <p className="text-[11px] text-muted-foreground">iPhone アプリの設定 → invite から受け取れます</p>
       )}
       {message && <p className="text-[11px] text-red-500 leading-relaxed">{message}</p>}
-      <button onClick={toCode} disabled={busy} className="block text-[10px] text-muted-foreground underline underline-offset-4">
-        うまくいかないときはコードで受け取る
-      </button>
     </div>
   );
 }

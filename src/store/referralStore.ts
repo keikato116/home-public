@@ -51,8 +51,7 @@ interface State {
   processMine: () => Promise<void>;
   /** プロモーションオファーを受け取ったと記録する */
   markClaimed: (rewardId: string) => Promise<void>;
-  /** プロモーションオファーで受け取れないとき、オファーコードに替える */
-  switchToCode: (rewardId: string) => Promise<boolean>;
+
 }
 
 const UNAVAILABLE: ReferralStatus = { code: null, eligible: false, redeemed: false, referred_count: 0 };
@@ -129,17 +128,6 @@ export const useReferralStore = create<State>((set, get) => ({
       // 記録できなくても受け取りは済んでいる。ボタンがもう一度出るだけ
     }
     await get().loadRewards();
-  },
-
-  switchToCode: async (rewardId) => {
-    try {
-      await ensureSession();
-      const { error } = await createClient().rpc("referral_reward_to_code", { p_reward: rewardId });
-      await get().loadRewards();
-      return !error;
-    } catch {
-      return false;
-    }
   },
 
   processMine: async () => {
