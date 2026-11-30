@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
 import { ensureSession } from "@/lib/supabase/helpers";
+import { readSnapshot, writeSnapshot } from "@/lib/snapshot";
 import { useRecipeStore } from "@/store/recipeStore";
 import { useAuthStore } from "@/store/authStore";
 import {
@@ -51,20 +52,32 @@ export const useRecipeCategoryStore = create<RecipeCategoryState>((set, get) => 
   load: async () => {
     const householdId = useAuthStore.getState().householdId;
     if (!householdId) return;
+    // 前回の分類を先に出す（レシピの一覧は分類が決まるまで出ないので、ここで待たせない）
+    const key = `recipe-categories:${householdId}`;
+    if (!get().loaded) {
+      const snap = readSnapshot<RecipeCategoryRow[]>(key);
+      if (snap && snap.length) set({ rows: snap, tree: buildCategoryTree(snap), editable: true, loaded: true });
+    }
     const supabase = createClient();
     await ensureSession();
-    // まだ一度も分類を入れていない世帯に、今までの分類を入れる（マイグレーション前は失敗するだけ）
-    await supabase.rpc("ensure_recipe_categories");
-    const { data, error } = await supabase
-      .from("recipe_categories")
-      .select("id, household_id, parent_id, name, preset_key, position, created_at")
-      .eq("household_id", householdId);
+    const select = () =>
+      supabase
+        .from("recipe_categories")
+        .select("id, household_id, parent_id, name, preset_key, position, created_at")
+        .eq("household_id", householdId);
+    let { data, error } = await select();
+    // まだ一度も分類を入れていない世帯にだけ、今までの分類を入れる（マイグレーション前は失敗するだけ）
+    if (!error && (data ?? []).length === 0) {
+      await supabase.rpc("ensure_recipe_categories");
+      ({ data, error } = await select());
+    }
     if (error) {
-      set({ tree: DEFAULT_CATEGORY_TREE, rows: [], editable: false, loaded: true });
+      if (!get().loaded) set({ tree: DEFAULT_CATEGORY_TREE, rows: [], editable: false, loaded: true });
       return;
     }
     const rows = (data ?? []) as RecipeCategoryRow[];
     set({ rows, tree: buildCategoryTree(rows), editable: true, loaded: true });
+    writeSnapshot(key, rows);
   },
 
   add: async (name, parentId) => {

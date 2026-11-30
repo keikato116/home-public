@@ -4,6 +4,10 @@ import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
 import { SplitSession, FamilyCardTotal, SplitItem, SplitSubscription, SplitUtility, SplitUtilityAmount, SplitSettings } from "@/types";
 import { ensureSession, withSessionRetry } from "@/lib/supabase/helpers";
+import { readSnapshot, writeSnapshot } from "@/lib/snapshot";
+
+/** 端末に控える、その月の割り勘の画面（lib/snapshot.ts）。月を開いた瞬間に前回の内容を出す */
+type SplitSnapshot = Pick<SplitState, "sessions" | "familyTotal" | "subscriptions" | "utilities" | "utilityAmounts">;
 
 export const DEFAULT_SPLIT_SETTINGS: Omit<SplitSettings, "household_id"> = {
   closing_day: 0,
@@ -81,7 +85,10 @@ export const useSplitStore = create<SplitState>((set, get) => ({
   },
 
   load: async (householdId, from, to, periodYear, periodMonth) => {
-    set({ loading: true });
+    const snapKey = `split:${householdId}:${from}:${to}`;
+    const snap = readSnapshot<SplitSnapshot>(snapKey);
+    if (snap) set({ ...snap, loading: false });
+    else set({ loading: true });
     const supabase = createClient();
     await ensureSession();
 
@@ -135,15 +142,16 @@ export const useSplitStore = create<SplitState>((set, get) => ({
       const utilityAmounts: Record<string, number> = {};
       for (const a of (utilAmtRes.data ?? []) as SplitUtilityAmount[]) utilityAmounts[a.utility_id] = a.amount;
 
-      set({
+      const next: SplitSnapshot = {
         sessions: (sessRes.data ?? []) as SplitSession[],
         familyTotal: (totRes.data as FamilyCardTotal | null) ?? null,
         subscriptions: (subRes.data ?? []) as SplitSubscription[],
         // 表がまだ無い（マイグレーション前）ときは空として扱う
         utilities: (utilRes.data ?? []) as SplitUtility[],
         utilityAmounts,
-        loading: false,
-      });
+      };
+      set({ ...next, loading: false });
+      writeSnapshot(snapKey, next);
     } catch {
       set({ loading: false });
     }

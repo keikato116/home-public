@@ -26,7 +26,7 @@ export interface OutgoingRequest {
 export function joinErrorMessage(error: unknown): string {
   switch (error) {
     case "invite code not found":
-      return "この招待コードの世帯が見つからないか、すでに2人で使われています";
+      return "このペアコードの世帯が見つからないか、すでに2人で使われています";
     case "too many attempts":
       return "試した回数が多すぎます。1時間ほど待ってからお試しください";
     case "leave your current household first":
@@ -36,7 +36,7 @@ export function joinErrorMessage(error: unknown): string {
     case "partner subscription lapsed":
       return "お相手の加入が切れているため参加できません";
     case "no previous household":
-      return "前の世帯が見つかりません。お相手から招待コードを教えてもらってください";
+      return "前の世帯が見つかりません。お相手からペアコードを教えてもらってください";
     case "request not found":
       return "この申請はもう取り消されたか、期限が切れています";
     default:

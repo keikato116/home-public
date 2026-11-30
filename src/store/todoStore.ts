@@ -6,6 +6,19 @@ import { createClient } from "@/lib/supabase/client";
 import { RoutineDefinition, RoutineTodo, SharedTodo } from "@/types";
 import { ensureSession } from "@/lib/supabase/helpers";
 import { getTodaysRoutines, getLastScheduledDate } from "@/lib/routine";
+import { readSnapshot, writeSnapshot } from "@/lib/snapshot";
+import { useAuthStore } from "@/store/authStore";
+
+/** 端末に控える前回の内容（lib/snapshot.ts） */
+interface TodoSnapshot {
+  date: string;
+  defs: RoutineDefinition[];
+  completed: string[];
+  completedBy: Record<string, string>;
+  names: Record<string, string>;
+  overdue: string[];
+  todos: SharedTodo[];
+}
 
 interface TodoState {
   routineDefinitions: RoutineDefinition[];
@@ -54,7 +67,22 @@ export const useTodoStore = create<TodoState>((set, get) => ({
   },
 
   load: async (householdId) => {
-    set({ loading: true });
+    // 前回の内容があれば先に出す（今日のチェックは同じ日の控えだけ使う）。最新は下で読み直す
+    if (get().routineDefinitions.length === 0) {
+      const snap = readSnapshot<TodoSnapshot>(`todo:${householdId}`);
+      if (snap) {
+        const sameDay = snap.date === toDateStr(new Date());
+        set({
+          routineDefinitions: snap.defs,
+          completedRoutineIds: new Set(sameDay ? snap.completed : []),
+          completedByMap: sameDay ? snap.completedBy : {},
+          memberNameMap: snap.names,
+          overdueIds: new Set(snap.overdue),
+          urgentTodos: snap.todos,
+        });
+      }
+    }
+    set({ loading: get().routineDefinitions.length === 0 });
     try {
     const supabase = createClient();
     await ensureSession();
@@ -153,24 +181,25 @@ export const useTodoStore = create<TodoState>((set, get) => ({
       urgentTodos: (todosRes.data ?? []) as SharedTodo[],
       loading: false,
     });
+    writeSnapshot(`todo:${householdId}`, {
+      date: todayStr,
+      defs,
+      completed: Array.from(completedIds),
+      completedBy: completedByMap,
+      names: memberNameMap,
+      overdue: Array.from(overdueIds),
+      todos: (todosRes.data ?? []) as SharedTodo[],
+    } satisfies TodoSnapshot);
     } catch {
       set({ loading: false });
     }
   },
 
   markRoutineDone: async (householdId, definitionId) => {
-    const supabase = createClient();
-    await ensureSession();
-    const today = toDateStr(new Date());
-    const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from("routine_completions").upsert({
-      household_id: householdId,
-      definition_id: definitionId,
-      completed_on: today,
-      completed_by: user?.id,
-    });
+    // 先に画面へ（押した瞬間にチェックが付く）。保存に失敗したら戻す
+    const userId = useAuthStore.getState().user?.id;
     const state = get();
-    const displayName = user?.id ? (state.memberNameMap[user.id] ?? (user.user_metadata?.full_name ?? user.email ?? "").split(" ")[0]) : "";
+    const displayName = userId ? (state.memberNameMap[userId] ?? useAuthStore.getState().displayName ?? "") : "";
     set((s) => {
       const next = new Set(Array.from(s.completedRoutineIds));
       next.add(definitionId);
@@ -179,24 +208,47 @@ export const useTodoStore = create<TodoState>((set, get) => ({
         completedByMap: { ...s.completedByMap, [definitionId]: displayName },
       };
     });
+    const supabase = createClient();
+    await ensureSession();
+    const { error } = await supabase.from("routine_completions").upsert({
+      household_id: householdId,
+      definition_id: definitionId,
+      completed_on: toDateStr(new Date()),
+      completed_by: userId,
+    });
+    if (error) {
+      set((s) => {
+        const next = new Set(s.completedRoutineIds);
+        next.delete(definitionId);
+        return { completedRoutineIds: next };
+      });
+    }
   },
 
   markRoutineUndone: async (householdId, definitionId) => {
-    const supabase = createClient();
-    await ensureSession();
-    const today = toDateStr(new Date());
-    await supabase
-      .from("routine_completions")
-      .delete()
-      .eq("definition_id", definitionId)
-      .eq("completed_on", today)
-      .eq("household_id", householdId);
+    // 先に画面から外す。消せなかったら戻す
+    const before = get().completedByMap[definitionId];
     set((s) => {
       const next = new Set(s.completedRoutineIds);
       next.delete(definitionId);
       const restMap = Object.fromEntries(Object.entries(s.completedByMap).filter(([k]) => k !== definitionId));
       return { completedRoutineIds: next, completedByMap: restMap };
     });
+    const supabase = createClient();
+    await ensureSession();
+    const { error } = await supabase
+      .from("routine_completions")
+      .delete()
+      .eq("definition_id", definitionId)
+      .eq("completed_on", toDateStr(new Date()))
+      .eq("household_id", householdId);
+    if (error) {
+      set((s) => {
+        const next = new Set(Array.from(s.completedRoutineIds));
+        next.add(definitionId);
+        return { completedRoutineIds: next, completedByMap: { ...s.completedByMap, [definitionId]: before ?? "" } };
+      });
+    }
   },
 
   addUrgentTodo: async (householdId, label, userId) => {

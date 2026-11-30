@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
 import { MealPlan, isHighlightPlan } from "@/types";
 import { ensureSession, withSessionRetry } from "@/lib/supabase/helpers";
+import { readSnapshot, writeSnapshot } from "@/lib/snapshot";
 
 interface MealPlanState {
   plans: MealPlan[];
@@ -19,7 +20,11 @@ export const useMealPlanStore = create<MealPlanState>((set, get) => ({
   loading: false,
 
   load: async (householdId, year, month) => {
-    set({ loading: true });
+    // その月の前回の献立を先に出す。最新は裏で読み直す
+    const snapKey = `meals:${householdId}:${year ?? "all"}:${month ?? "all"}`;
+    const snap = readSnapshot<MealPlan[]>(snapKey);
+    if (snap) set({ plans: [...snap, ...get().plans.filter((p) => p.id.startsWith("temp-"))], loading: false });
+    else set({ loading: true });
     try {
       const supabase = createClient();
       await ensureSession();
@@ -38,6 +43,7 @@ export const useMealPlanStore = create<MealPlanState>((set, get) => ({
         p => p.id.startsWith("temp-") && !serverKeys.has(`${p.date}|${p.meal_type}`)
       );
       set({ plans: [...serverPlans, ...tempPlans], loading: false });
+      writeSnapshot(snapKey, serverPlans);
     } catch {
       set({ loading: false });
     }

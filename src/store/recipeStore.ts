@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { ensureSession } from "@/lib/supabase/helpers";
 import { resizeImage, STORAGE_MAX_EDGE } from "@/lib/imageResize";
 import { pruneRecipePhotoCache } from "@/lib/recipePhotos";
+import { readSnapshot, writeSnapshot } from "@/lib/snapshot";
+import { useAuthStore } from "@/store/authStore";
 import { Recipe } from "@/types";
 
 // recipes.steps はマイグレーション（2026-10-21_recipe_steps.sql）で足した列。
@@ -195,7 +197,14 @@ export const useRecipeStore = create<RecipeState>((set, get) => ({
   loadingPreset: false,
 
   load: async () => {
-    set({ loading: true, loadError: null });
+    // 前回の一覧を先に出して、最新は裏で読み直す（レシピは人のものなので、人ごとに控える）
+    const uid = useAuthStore.getState().user?.id;
+    const key = uid ? `recipes:${uid}` : null;
+    if (key && get().recipes.length === 0) {
+      const snap = readSnapshot<Recipe[]>(key);
+      if (snap) set({ recipes: snap });
+    }
+    set({ loading: get().recipes.length === 0, loadError: null });
     try {
       const supabase = createClient();
       await ensureSession();
@@ -209,15 +218,17 @@ export const useRecipeStore = create<RecipeState>((set, get) => ({
       if (missingStepsColumn(error)) {
         ({ data, error } = await select(RECIPE_COLUMNS.replace(" steps,", "")));
       }
-      if (error) set({ loadError: error.message, loading: false, recipes: [] });
+      // 読めなかったときは、前回の一覧が出ていればそのまま見せておく
+      if (error) set((s) => ({ loadError: s.recipes.length ? null : error.message, loading: false }));
       else {
         const recipes = (data ?? []) as unknown as Recipe[];
         set({ recipes, loading: false });
+        if (key) writeSnapshot(key, recipes);
         // 一覧に出なくなった写真（削除したレシピ、世帯を抜けた相手の写真）を端末から消す
         pruneRecipePhotoCache(recipes.flatMap((r) => [r.thumbnail_url, ...(r.photo_urls ?? [])])).catch(() => {});
       }
     } catch {
-      set({ loadError: "failed to load recipes", loading: false });
+      set((s) => ({ loadError: s.recipes.length ? null : "failed to load recipes", loading: false }));
     }
   },
 

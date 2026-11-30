@@ -83,9 +83,8 @@ export function HouseholdSetup() {
     <div className="min-h-screen flex flex-col items-center justify-center px-7">
       <div className="w-full max-w-xs space-y-8">
         <div className="space-y-1">
-          <p className="text-[10px] tracking-widest text-muted-foreground uppercase">partner</p>
-          <h1 className="text-2xl tracking-wide">だれと使いますか？</h1>
-          <p className="text-[11px] text-muted-foreground">{user?.email}</p>
+          <p className="text-[10px] tracking-widest text-muted-foreground uppercase">pair</p>
+          <h1 className="text-2xl tracking-wide">だれと使う？</h1>
         </div>
 
         {mode === "select" && (
@@ -94,21 +93,20 @@ export function HouseholdSetup() {
               onClick={() => { setMode("create"); createHousehold(false); }}
               className="w-full border border-border rounded px-4 py-3 hover:bg-muted transition-colors text-left"
             >
-              <span className="block text-[12px] tracking-wider">1人で使う</span>
-              <span className="block text-[10px] text-muted-foreground mt-0.5">あとから2人にできます</span>
+              <span className="block text-[13px] tracking-wider">ひとりで</span>
             </button>
             <button
               onClick={() => { setMode("create"); createHousehold(true); }}
               className="w-full border border-border rounded px-4 py-3 hover:bg-muted transition-colors text-left"
             >
-              <span className="block text-[12px] tracking-wider">2人で使う</span>
-              <span className="block text-[10px] text-muted-foreground mt-0.5">相手にコードを渡す</span>
+              <span className="block text-[13px] tracking-wider">ふたりで</span>
+              <span className="block text-[10px] text-muted-foreground mt-0.5">ペアコードを発行</span>
             </button>
             <button
               onClick={() => setMode("join")}
-              className="w-full border border-border rounded px-4 py-3 text-[12px] tracking-wider hover:bg-muted transition-colors text-left"
+              className="w-full border border-border rounded px-4 py-3 text-[13px] tracking-wider hover:bg-muted transition-colors text-left"
             >
-              招待コードで参加する
+              ペアコードを入力
             </button>
           </div>
         )}
@@ -119,15 +117,13 @@ export function HouseholdSetup() {
             {createdCode && (
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <p className="text-[10px] tracking-widest text-muted-foreground uppercase">invite code</p>
+                  <p className="text-[10px] tracking-widest text-muted-foreground uppercase">pair code</p>
                   <p className="text-2xl tracking-widest font-medium">{createdCode}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    相手に渡してください
-                  </p>
+                  <p className="text-[11px] text-muted-foreground">相手のアプリで入力</p>
                 </div>
                 <button
                   onClick={() => setHouseholdId(createdId, createdCode)}
-                  className="w-full bg-foreground text-background rounded px-4 py-3 text-[12px] tracking-wider"
+                  className="w-full bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em]"
                 >
                   次へ
                 </button>
@@ -150,7 +146,7 @@ export function HouseholdSetup() {
         {mode === "join" && (
           <div className="space-y-4">
             <div className="space-y-2">
-              <p className="text-[10px] tracking-widest text-muted-foreground uppercase">invite code</p>
+              <p className="text-[10px] tracking-widest text-muted-foreground uppercase">pair code</p>
               <input
                 type="text"
                 value={inviteInput}
@@ -164,9 +160,9 @@ export function HouseholdSetup() {
             <button
               onClick={joinHousehold}
               disabled={loading || inviteInput.length < 6}
-              className="w-full bg-foreground text-background rounded px-4 py-3 text-[12px] tracking-wider disabled:opacity-40"
+              className="w-full bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em] disabled:opacity-40"
             >
-              {loading ? "申請中..." : "参加を申請する"}
+              {loading ? "申請中..." : "参加を申請"}
             </button>
             <button
               onClick={() => setMode("select")}

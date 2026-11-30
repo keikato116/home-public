@@ -41,8 +41,8 @@ export default function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-[13px] tracking-wide">3. 世帯の共有</h2>
         <p className="text-[12px] text-muted-foreground leading-relaxed">
-          招待コードを受け取った相手から参加の申請が届き、<strong>承認すると同じ世帯のデータが共有されます。</strong>
-          心当たりのない申請は承認しないでください。招待コードは、だれかが参加したり抜けたりするたびに変わり、
+          ペアコードを受け取った相手から参加の申請が届き、<strong>承認すると同じ世帯のデータが共有されます。</strong>
+          心当たりのない申請は承認しないでください。ペアコードは、だれかが参加したり抜けたりするたびに変わり、
           設定からいつでも作り直せます。
           共有される範囲は、プライバシーポリシーに記載しています。
         </p>
@@ -103,7 +103,7 @@ export default function TermsPage() {
           <li>・<strong>返金</strong> — Apple の定めに従います。運営者から返金を行うことはできません</li>
           <li>
             ・<strong>2人で使う場合</strong> — 有料プランの機能は、<strong>世帯の2人がともに
-            加入している場合にかぎり</strong>利用できます。招待コードで世帯への参加を申請・承認するには、
+            加入している場合にかぎり</strong>利用できます。ペアコードで世帯への参加を申請・承認するには、
             参加する方と参加先の方の両方が加入している必要があります
           </li>
           <li>

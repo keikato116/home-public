@@ -33,7 +33,7 @@ export function LockedScreen() {
             </p>
             {pendingCode && (
               <p className="text-[12px] leading-relaxed">
-                加入すると、招待コード <span className="tracking-widest font-medium">{pendingCode}</span> の世帯に自動で参加します。
+                加入すると、ペアコード <span className="tracking-widest font-medium">{pendingCode}</span> の世帯に自動で参加します。
                 お相手も加入している必要があります。
               </p>
             )}

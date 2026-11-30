@@ -9,8 +9,8 @@ import { joinErrorMessage, reloadAfterMembershipChange } from "@/lib/joinRequest
 
 // ソロ ⇄ ペアの切り替え。
 // モードはフラグではなく「世帯のメンバーが何人か」から決まるので、
-// 招待コードで参加の申請を受けて承認すればペア、解散すればソロに戻る。
-// 招待コードはだれかが入った・抜けたたびに作り直される（src/lib/server/householdJoin.ts）。
+// ペアコードで参加の申請を受けて承認すればペア、解散すればソロに戻る。
+// ペアコードはだれかが入った・抜けたたびに作り直される（src/lib/server/householdJoin.ts）。
 
 export function HouseholdSettings() {
   const { user, householdId, inviteCode, members, memberCount, isOwner } = useAuthStore();
@@ -31,7 +31,7 @@ export function HouseholdSettings() {
 
   const solo = memberCount !== null && memberCount <= 1;
 
-  // 招待コードは作り直されるので、端末に控えたものではなく今のものを読む
+  // ペアコードは作り直されるので、端末に控えたものではなく今のものを読む
   useEffect(() => {
     if (!householdId) return;
     let cancelled = false;
@@ -70,7 +70,7 @@ export function HouseholdSettings() {
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.invite_code) throw new Error(joinErrorMessage(body.error));
       setInviteCode(body.invite_code);
-      setNotice("招待コードを作り直しました。前のコードはもう使えません。");
+      setNotice("ペアコードを作り直しました。前のコードはもう使えません。");
     } catch (e) {
       setError(e instanceof Error ? e.message : joinErrorMessage(null));
     }
@@ -109,7 +109,7 @@ export function HouseholdSettings() {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "failed to dissolve");
 
-      // 抜けた側は新しい1人用の世帯に、残った側は作り直された招待コードに変わるので、
+      // 抜けた側は新しい1人用の世帯に、残った側は作り直されたペアコードに変わるので、
       // どちらも端末の控えを捨てて読み込み直す。
       reloadAfterMembershipChange();
       return;
@@ -120,7 +120,7 @@ export function HouseholdSettings() {
   };
 
   // すでに1人で使っている人が、相手の世帯への参加を申請する。
-  // 招待コードを入れる画面は「世帯を持っていない人」にしか出ないので、
+  // ペアコードを入れる画面は「世帯を持っていない人」にしか出ないので、
   // これが無いと2人ともそれぞれ世帯を作った時点で合流できなくなる。
   const join = () => {
     const code = joinCode.trim().toUpperCase();
@@ -154,7 +154,7 @@ export function HouseholdSettings() {
           {inviteCode && (
             <>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                この招待コードを相手に渡すと、相手から参加の申請が届きます。承認すると2人で使えるようになり、
+                このペアコードを相手に渡すと、相手から参加の申請が届きます。承認すると2人で使えるようになり、
                 予定・やること・買い物などがすべて共有されます。コードは、だれかが参加したり抜けたりするたびに変わります。
               </p>
               <p className="text-xl tracking-widest font-medium">{inviteCode}</p>
@@ -163,7 +163,7 @@ export function HouseholdSettings() {
                 disabled={working}
                 className="text-[11px] text-muted-foreground underline underline-offset-2 disabled:opacity-50"
               >
-                招待コードを作り直す
+                ペアコードを作り直す
               </button>
               {notice && <p className="text-[11px] text-muted-foreground">{notice}</p>}
             </>
@@ -173,7 +173,7 @@ export function HouseholdSettings() {
             {joining ? (
               <>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  相手の招待コードを入れると、参加の申請が届きます。相手が承認すると、その世帯に移ります。
+                  相手のペアコードを入れると、参加の申請が届きます。相手が承認すると、その世帯に移ります。
                   いまのレシピ・家事・やること・献立は持っていきます。
                   <strong className="text-foreground">
                     1人で使っていた割り勘の記録は引き継がれません。
@@ -185,7 +185,7 @@ export function HouseholdSettings() {
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                     onKeyDown={(e) => { if (e.key === "Enter") join(); }}
-                    placeholder="招待コード"
+                    placeholder="ペアコード"
                     maxLength={8}
                     className="flex-1 bg-background border border-border rounded px-3 py-2 text-[14px] tracking-widest"
                   />

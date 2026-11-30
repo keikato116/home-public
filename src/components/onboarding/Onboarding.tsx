@@ -43,21 +43,22 @@ function StepDots({ step, showReferral }: { step: OnboardingStep; showReferral: 
 }
 
 function WelcomeStep({ onNext }: { onNext: () => void }) {
+  // 言葉で説明しない。名前とボタンだけ
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-7">
-      <div className="w-full max-w-xs space-y-8">
-        <div className="space-y-2">
-          <p className="text-[10px] tracking-widest text-muted-foreground uppercase">welcome</p>
-          <h1 className="text-2xl tracking-wide leading-snug">2人の暮らしを、<br />1つのアプリで</h1>
-        </div>
-        <p className="text-[12px] text-muted-foreground tracking-wide">家事・予定・献立・買い物・割り勘</p>
-        <button
-          onClick={onNext}
-          className="w-full bg-foreground text-background rounded min-h-[44px] px-4 py-3 text-[13px]"
-        >
-          はじめる
-        </button>
+    <div className="min-h-screen flex flex-col items-center px-7">
+      <div className="flex-1 flex flex-col items-center justify-center gap-5">
+        <svg viewBox="0 0 64 40" className="w-14 text-foreground" aria-hidden>
+          <path d="M4 36 A28 28 0 0 1 60 36" fill="none" stroke="currentColor" strokeWidth="2.5" />
+          <path d="M16 36 A16 16 0 0 1 48 36" fill="none" stroke="currentColor" strokeWidth="2.5" />
+        </svg>
+        <h1 className="text-[34px] tracking-[0.35em] pl-[0.35em] font-light">imbrex</h1>
       </div>
+      <button
+        onClick={onNext}
+        className="w-full max-w-xs mb-16 bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em]"
+      >
+        はじめる
+      </button>
     </div>
   );
 }
@@ -94,10 +95,7 @@ function ReferralStep() {
       <div className="w-full max-w-xs space-y-8">
         <div className="space-y-2">
           <p className="text-[10px] tracking-widest text-muted-foreground uppercase">referral</p>
-          <h1 className="text-2xl tracking-wide">紹介コードを<br />持っていますか？</h1>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            おたがいに1か月無料。入力できるのは今だけです。
-          </p>
+          <h1 className="text-2xl tracking-wide">紹介コード</h1>
         </div>
 
         {done ? (
@@ -105,7 +103,7 @@ function ReferralStep() {
             <p className="text-[13px]">受け付けました</p>
             <button
               onClick={next}
-              className="w-full bg-foreground text-background rounded min-h-[44px] px-4 py-3 text-[13px]"
+              className="w-full bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em]"
             >
               次へ
             </button>
@@ -126,16 +124,16 @@ function ReferralStep() {
             <button
               type="submit"
               disabled={busy || code.length < 6}
-              className="w-full bg-foreground text-background rounded min-h-[44px] px-4 py-3 text-[13px] disabled:opacity-40"
+              className="w-full bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em] disabled:opacity-40"
             >
-              {busy ? "確認中…" : "コードを使う"}
+              {busy ? "確認中…" : "使う"}
             </button>
             <button
               type="button"
               onClick={next}
               className="w-full text-[12px] text-muted-foreground min-h-[44px]"
             >
-              持っていない
+              スキップ
             </button>
           </form>
         )}

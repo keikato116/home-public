@@ -46,7 +46,7 @@ function PromoClaim({ r }: { r: ReferralReward }) {
           {busy ? "確認中…" : "1ヶ月無料を受け取る"}
         </button>
       ) : (
-        <p className="text-[11px] text-muted-foreground">iPhone アプリの設定 → invite から受け取れます</p>
+        <p className="text-[11px] text-muted-foreground">iPhone アプリの設定 → referral から受け取れます</p>
       )}
       {message && <p className="text-[11px] text-red-500 leading-relaxed">{message}</p>}
     </div>
@@ -139,13 +139,13 @@ export function InviteSettings() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <p className="text-[10px] tracking-widest text-muted-foreground uppercase">invite</p>
+        <p className="text-[10px] tracking-widest text-muted-foreground uppercase">referral</p>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
           ほかのカップルにこのコードを教えてください。その人が最初の設定でコードを入れて加入し、1週間たつと、
           あなたとその人の両方に1ヶ月分の無料期間が付きます。何人でも紹介できます。
         </p>
         <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
-          一緒に使う相手を招待するコードとは別のものです（相手の招待は household から）。
+          一緒に使う相手のペアコード（household）とは別のものです。
         </p>
       </div>
 

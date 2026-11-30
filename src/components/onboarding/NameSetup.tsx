@@ -41,8 +41,7 @@ export function NameSetup() {
       <form onSubmit={submit} className="w-full max-w-xs space-y-8">
         <div className="space-y-1">
           <p className="text-[10px] tracking-widest text-muted-foreground uppercase">name</p>
-          <h1 className="text-2xl tracking-wide">お名前は？</h1>
-          <p className="text-[11px] text-muted-foreground">相手に表示されます</p>
+          <h1 className="text-2xl tracking-wide">名前</h1>
         </div>
 
         <div className="space-y-1.5">
@@ -54,15 +53,12 @@ export function NameSetup() {
             placeholder="name"
             className="w-full bg-background border border-border rounded px-3 py-3 text-[13px] tracking-wide"
           />
-          <p className="text-[10px] text-muted-foreground/70">
-            {MAX_DISPLAY_NAME}文字まで
-          </p>
         </div>
 
         <button
           type="submit"
           disabled={!valid || saving}
-          className="w-full bg-foreground text-background rounded min-h-[44px] px-4 py-3 text-[13px] disabled:opacity-40"
+          className="w-full bg-foreground text-background rounded-full min-h-[48px] px-4 text-[13px] tracking-[0.2em] disabled:opacity-40"
         >
           {saving ? "保存中…" : "次へ"}
         </button>

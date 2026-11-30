@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants";
 import { logOutPurchases } from "@/lib/purchases";
 import { clearRecipePhotoCache } from "@/lib/recipePhotos";
+import { clearSnapshots } from "@/lib/snapshot";
 import { normalizeDisplayName } from "@/lib/displayName";
 import { storeAccessToken, upsertUserToken, refreshAccessToken, ensureValidAccessToken, connectGoogleCalendar } from "@/lib/googleToken";
 
@@ -357,8 +358,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (periodicRefreshInterval) { clearInterval(periodicRefreshInterval); periodicRefreshInterval = null; }
     isSigningOut = true;
     await logOutPurchases();
-    // 端末に保存したレシピ写真を消す（次にこの端末でログインする人に残さない）
+    // 端末に保存したレシピ写真と、各タブの前回の内容を消す（次にこの端末でログインする人に残さない）
     await clearRecipePhotoCache();
+    clearSnapshots();
     const supabase = createClient();
     await supabase.auth.signOut();
   },

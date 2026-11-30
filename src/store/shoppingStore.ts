@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
 import { ShoppingItem } from "@/types";
 import { ensureSession, subscribeTableChanges } from "@/lib/supabase/helpers";
+import { readSnapshot, writeSnapshot } from "@/lib/snapshot";
 
 interface ShoppingState {
   items: ShoppingItem[];
@@ -31,17 +32,25 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
   },
 
   load: async (householdId) => {
-    set({ loading: true });
+    // 前回の内容を先に出して、最新は裏で読み直す
+    if (get().items.length === 0) {
+      const snap = readSnapshot<ShoppingItem[]>(`shopping:${householdId}`);
+      if (snap) set({ items: snap });
+    }
+    set({ loading: get().items.length === 0 });
     try {
       const supabase = createClient();
       await ensureSession();
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("shopping_items")
         .select("*")
         .eq("household_id", householdId)
         .order("done")
         .order("order");
-      set({ items: (data ?? []) as ShoppingItem[], loading: false });
+      if (error) throw error;
+      const items = (data ?? []) as ShoppingItem[];
+      set({ items, loading: false });
+      writeSnapshot(`shopping:${householdId}`, items);
     } catch {
       set({ loading: false });
     }
@@ -60,18 +69,22 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
     if (data) set((s) => ({ items: [...s.items, data as ShoppingItem] }));
   },
 
+  // チェックと削除は先に画面へ出す（押した瞬間に変わる）。保存できなかったら戻す
   toggleItem: async (id, done) => {
+    set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, done } : i)) }));
     const supabase = createClient();
     await ensureSession();
-    await supabase.from("shopping_items").update({ done }).eq("id", id);
-    set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, done } : i)) }));
+    const { error } = await supabase.from("shopping_items").update({ done }).eq("id", id);
+    if (error) set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, done: !done } : i)) }));
   },
 
   deleteItem: async (id) => {
+    const removed = get().items.find((i) => i.id === id);
+    set((s) => ({ items: s.items.filter((i) => i.id !== id) }));
     const supabase = createClient();
     await ensureSession();
-    await supabase.from("shopping_items").delete().eq("id", id);
-    set((s) => ({ items: s.items.filter((i) => i.id !== id) }));
+    const { error } = await supabase.from("shopping_items").delete().eq("id", id);
+    if (error && removed) set((s) => ({ items: [...s.items, removed] }));
   },
 
   clearDone: async (householdId) => {

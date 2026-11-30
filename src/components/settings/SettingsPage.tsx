@@ -78,7 +78,7 @@ function useRows(): { group: string; rows: Row[] }[] {
         ...(BILLING_ENABLED
           ? [{ id: "premium" as const, title: "premium", summary: entitled ? "ご利用中" : "未加入" }]
           : []),
-        { id: "invite", title: "invite", summary: referralCode ? `紹介コード ${referralCode}` : "紹介で1ヶ月無料" },
+        { id: "invite", title: "referral", summary: referralCode ? `紹介コード ${referralCode}` : "紹介で1ヶ月無料" },
       ],
     },
     {

@@ -24,6 +24,10 @@ import { getPendingJoin, clearPendingJoin, completePendingJoin } from "@/lib/pen
 import { reloadAfterMembershipChange } from "@/lib/joinRequests";
 import { notificationsAvailable, notificationPermission, setChoreNotifyEnabled } from "@/lib/notifications";
 import { useTodoStore } from "@/store/todoStore";
+import { useShoppingStore } from "@/store/shoppingStore";
+import { useRecipeStore } from "@/store/recipeStore";
+import { useRecipeCategoryStore } from "@/store/recipeCategoryStore";
+import { useMealPlanStore } from "@/store/mealPlanStore";
 
 function MainApp() {
   const { activeTab, settingsOpen, householdId, accessToken, user, setActiveTab, memberCount } = useAuthStore();
@@ -66,6 +70,26 @@ function MainApp() {
   useEffect(() => {
     if (userId) useSubscriptionStore.getState().init(userId);
   }, [userId]);
+
+  // ほかのタブの中身を、起動して少したってから裏で読んでおく（タブを開いた瞬間に出るように）。
+  // 読んだ内容は端末にも控えるので、次に起動したときも待たずに出る
+  useEffect(() => {
+    if (!householdId) return;
+    const timer = setTimeout(() => {
+      useShoppingStore.getState().load(householdId).catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [householdId]);
+  // 有料のタブ（献立・レシピ）は、使えると分かってから読む
+  useEffect(() => {
+    if (!householdId || entitled !== true) return;
+    const timer = setTimeout(() => {
+      if (useRecipeStore.getState().recipes.length === 0) useRecipeStore.getState().load().catch(() => {});
+      if (!useRecipeCategoryStore.getState().loaded) useRecipeCategoryStore.getState().load().catch(() => {});
+      if (useMealPlanStore.getState().plans.length === 0) useMealPlanStore.getState().load(householdId).catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [householdId, entitled]);
 
   // 紹介の特典（加入から1週間たった分）を付ける。自分が入れた分・紹介した分の両方。
   // 失敗しても何もしない（次に開いたときにまた試す。設定の invite を開いたときも試す）
