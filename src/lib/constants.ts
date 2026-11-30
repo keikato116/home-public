@@ -75,6 +75,9 @@ export const MANAGE_SUBSCRIPTION_URL = "https://apps.apple.com/account/subscript
 // コードだけを見せて、App Store で手入力してもらう。
 export const APP_STORE_APP_ID = "6811777757";
 
+/** App Store のアプリのページ（紹介コードの共有に付ける） */
+export const APP_STORE_URL = `https://apps.apple.com/jp/app/id${APP_STORE_APP_ID}`;
+
 /** オファーコードの引き換え画面の URL。ID が未設定なら null */
 export function offerCodeRedeemUrl(code: string): string | null {
   if (!APP_STORE_APP_ID) return null;

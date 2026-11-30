@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Copy, Share2, ExternalLink } from "lucide-react";
 import { useReferralStore, type ReferralReward } from "@/store/referralStore";
-import { offerCodeRedeemUrl } from "@/lib/constants";
+import { offerCodeRedeemUrl, APP_STORE_URL } from "@/lib/constants";
 import { purchaseReferralMonth, purchasesAvailable } from "@/lib/purchases";
 
 // 紹介（設定の account → invite）。自分の紹介コードを見せて、届いた特典を出す。
@@ -108,7 +108,7 @@ export function InviteSettings() {
   }, [ensureCode, loadStatus, loadRewards, processMine]);
 
   const message = code
-    ? `Imbrex 紹介コード ${code}（最初の設定で入力すると1か月無料）`
+    ? `Imbrex 紹介コード ${code}\n最初の設定で入力すると、初月無料にさらに1か月追加\n${APP_STORE_URL}`
     : "";
 
   const copy = async () => {
