@@ -58,6 +58,7 @@ export default function PrivacyEnPage() {
           <li>・Google Calendar events — read only, and only if you connect your calendar</li>
           <li>・Approximate location — latitude and longitude, used solely to show the weather</li>
           <li>・Paid plan status — whether you are subscribed, the product purchased, and its expiry</li>
+          <li>・Referral records — your own referral code, whose code you used, and the rewards given to you and whether you have claimed them</li>
         </UL>
         <P>
           We do not collect payment card details or contacts, and we do not access your photo
@@ -184,6 +185,22 @@ export default function PrivacyEnPage() {
         </P>
       </Section>
 
+      <Section title="Referral codes">
+        <P>
+          To run the referral programme, we record your own referral code and which referral code
+          each person used. When a referred person subscribes, both the referrer and the referred
+          person receive a reward (one free month), so we also record that reward and whether it has
+          been claimed.
+        </P>
+        <P>
+          <strong>The referrer and the referred person never see each other&apos;s name or email
+          address.</strong> The app shows only your own code, how many people you have referred, and
+          the rewards you received. These records are used solely to give rewards correctly (for
+          example, to prevent the same reward being given twice or partners using each other&apos;s
+          code).
+        </P>
+      </Section>
+
       <Section title="Payments">
         <P>
           Payments for the paid plan are processed by Apple. <strong>The app never receives your
@@ -197,7 +214,7 @@ export default function PrivacyEnPage() {
         <P>
           You can delete your account and the data stored with it from Settings → Delete account.
           This deletes your account, the recipes and photos you added, your Google credentials and
-          the shopping items only you could see. If someone else is in your household, the schedule,
+          the shopping items only you could see, along with your referral code and referral records. If someone else is in your household, the schedule,
           chores, shopping and expense records you shared stay with them.{" "}
           <strong>Deletion cannot be undone.</strong>
         </P>

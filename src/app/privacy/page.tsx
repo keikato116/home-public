@@ -44,6 +44,7 @@ export default function PrivacyPage() {
           <li>・Google カレンダーの予定（読み取りのみ。お客様が連携を許可した場合）</li>
           <li>・おおよその位置情報（緯度経度。天気の表示にのみ使用します）</li>
           <li>・有料プランの購入状態（加入の有無、購入した商品、有効期限）</li>
+          <li>・紹介コードの利用記録（ご自身の紹介コード、どなたのコードを使ったか、付与した特典とその受け取り状況）</li>
         </ul>
         <p className="text-[12px] text-muted-foreground leading-relaxed">
           クレジットカード情報、連絡先、写真ライブラリ全体へのアクセスは行いません。
@@ -155,6 +156,20 @@ export default function PrivacyPage() {
       </section>
 
       <section className="space-y-2">
+        <h2 className="text-[13px] tracking-wide">紹介コードについて</h2>
+        <p className="text-[12px] text-muted-foreground leading-relaxed">
+          ほかの方を紹介する仕組みのために、ご自身の紹介コードと、だれの紹介コードをだれが使ったかを記録します。
+          紹介された方が加入すると、紹介した方・された方の両方に特典（1か月分の無料期間）を付けるため、
+          その特典と受け取ったかどうかも記録します。
+        </p>
+        <p className="text-[12px] text-muted-foreground leading-relaxed">
+          紹介した方とされた方のあいだで、<strong>おたがいの名前やメールアドレスが表示されることはありません。</strong>
+          アプリに表示されるのは、ご自身の紹介コード、紹介した人数、ご自身に付いた特典だけです。
+          この記録は特典を正しく付けるため（同じ方への二重付与や、一緒に使う相手どうしでの利用を防ぐため）にのみ使います。
+        </p>
+      </section>
+
+      <section className="space-y-2">
         <h2 className="text-[13px] tracking-wide">お支払い情報</h2>
         <p className="text-[12px] text-muted-foreground leading-relaxed">
           有料プランの決済は Apple が行います。<strong>クレジットカード番号などの支払い情報を、
@@ -208,7 +223,7 @@ export default function PrivacyPage() {
         <p className="text-[12px] text-muted-foreground leading-relaxed">
           アプリの「設定 → アカウントを削除」から、アカウントと保存データを削除できます。
           削除されるのは、あなたのアカウント、あなたが登録したレシピと写真、Google の認証情報、
-          あなただけに見えていた買い物リストなどです。世帯にもう1人いる場合、2人で共有していた
+          あなただけに見えていた買い物リスト、紹介コードとその利用記録などです。世帯にもう1人いる場合、2人で共有していた
           予定・家事・買い物・割り勘の記録は、相手のもとに残ります。
           <strong>削除後の復元はできません。</strong>
         </p>
