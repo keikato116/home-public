@@ -74,8 +74,16 @@ async function assertPublicUrl(raw: string): Promise<URL> {
   return url;
 }
 
-/** 公開されているページの本文（HTML）を取る。だめなら throw。 */
-export async function fetchPublicText(raw: string, headers: Record<string, string> = {}): Promise<string> {
+/**
+ * 公開されている URL を取りに行き、本文のバイト列と Content-Type を返す。だめなら throw。
+ * truncate が true なら上限を超えた分は捨てて先頭だけ返す（ページの HTML 用）。
+ * false なら上限を超えたら throw（画像用。途中で切れた画像は使えない）。
+ */
+async function fetchPublic(
+  raw: string,
+  headers: Record<string, string>,
+  { maxBytes, truncate }: { maxBytes: number; truncate: boolean },
+): Promise<{ bytes: Buffer; contentType: string }> {
   let url = await assertPublicUrl(raw);
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
@@ -97,15 +105,37 @@ export async function fetchPublicText(raw: string, headers: Record<string, strin
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > MAX_BYTES) {
+        if (size > maxBytes) {
           await reader.cancel();
-          break; // 先頭だけで足りる（タイトルと本文の冒頭しか使わない）
+          if (truncate) break; // 先頭だけで足りる（タイトルと本文の冒頭しか使わない）
+          throw new Error("too large");
         }
         chunks.push(value);
       }
-      return new TextDecoder().decode(Buffer.concat(chunks));
+      return { bytes: Buffer.concat(chunks), contentType: res.headers.get("content-type") ?? "" };
     }
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** 公開されているページの本文（HTML）を取る。だめなら throw。 */
+export async function fetchPublicText(raw: string, headers: Record<string, string> = {}): Promise<string> {
+  const { bytes } = await fetchPublic(raw, headers, { maxBytes: MAX_BYTES, truncate: true });
+  return new TextDecoder().decode(bytes);
+}
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+/** 画面に出してよい画像の種類。SVG はスクリプトを持てるので通さない */
+export const SAFE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
+
+/** 公開されている画像を取る。画像でない・大きすぎる・SVG なら throw。 */
+export async function fetchPublicImage(
+  raw: string,
+  headers: Record<string, string> = {},
+): Promise<{ bytes: Buffer; contentType: string }> {
+  const { bytes, contentType } = await fetchPublic(raw, headers, { maxBytes: MAX_IMAGE_BYTES, truncate: false });
+  const type = contentType.split(";")[0].trim().toLowerCase();
+  if (!SAFE_IMAGE_TYPES.includes(type)) throw new Error(`not an image (${type || "unknown"})`);
+  return { bytes, contentType: type };
 }

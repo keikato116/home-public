@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { isPrivateAddress } from "./safeFetch";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { isPrivateAddress, fetchPublicImage } from "./safeFetch";
 
 describe("isPrivateAddress", () => {
   it.each([
@@ -19,5 +19,31 @@ describe("isPrivateAddress", () => {
 
   it("IP として読めないものは通さない", () => {
     expect(isPrivateAddress("localhost")).toBe(true);
+  });
+});
+
+describe("fetchPublicImage", () => {
+  const serve = (body: string, type: string) =>
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, { headers: { "Content-Type": type } }));
+  afterEach(() => vi.restoreAllMocks());
+
+  it("JPEG などの画像は返す", async () => {
+    serve("jpegbytes", "image/jpeg; charset=binary");
+    const r = await fetchPublicImage("https://8.8.8.8/a.jpg");
+    expect(r.contentType).toBe("image/jpeg");
+    expect(r.bytes.toString()).toBe("jpegbytes");
+  });
+
+  it("SVG と画像でないものは返さない（スクリプトを持てる・中継を悪用される）", async () => {
+    serve("<svg/>", "image/svg+xml");
+    await expect(fetchPublicImage("https://8.8.8.8/a.svg")).rejects.toThrow();
+    serve("<html>", "text/html");
+    await expect(fetchPublicImage("https://8.8.8.8/a")).rejects.toThrow();
+  });
+
+  it("内部のアドレスには行かない", async () => {
+    const f = serve("x", "image/png");
+    await expect(fetchPublicImage("https://127.0.0.1/a.png")).rejects.toThrow();
+    expect(f).not.toHaveBeenCalled();
   });
 });

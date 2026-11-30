@@ -178,6 +178,15 @@ export async function pruneRecipePhotoCache(urls: (string | null | undefined)[])
 }
 
 /**
+ * ここのストレージ以外の画像（URL から取り込んだレシピの og:image など）の表示用 URL。
+ * 画面の CSP は外部の画像を止めるので、自分のサーバー（/api/recipe/image）を通す。
+ * data: や blob:、相対パスはそのまま。
+ */
+export function externalPhotoUrl(url: string): string {
+  return /^https?:\/\//i.test(url) ? `/api/recipe/image?url=${encodeURIComponent(url)}` : url;
+}
+
+/**
  * 表示に使う URL。ここのストレージの写真なら、端末に保存したもの（無ければダウンロード
  * して保存したもの）に置き換える。取得中は null。どうしても取れなければ元の URL を返す
  * （非公開のバケットでは見られないが、他人の写真が出ることはない）。
@@ -186,13 +195,13 @@ export function useRecipePhoto(url: string | null | undefined): string | null {
   const path = storagePathOf(url);
   const [resolved, setResolved] = useState<string | null>(() => {
     if (!url) return null;
-    if (!path) return url;
+    if (!path) return externalPhotoUrl(url);
     return objectUrls.get(path) ?? null;
   });
 
   useEffect(() => {
     if (!url) { setResolved(null); return; }
-    if (!path) { setResolved(url); return; }
+    if (!path) { setResolved(externalPhotoUrl(url)); return; }
     let cancelled = false;
     photoUrlFor(path).then((u) => {
       if (!cancelled) setResolved(u ?? url);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { storagePathOf, deviceCacheKey, pathOfDeviceCacheKey, pathsToEvict } from "./recipePhotos";
+import { storagePathOf, deviceCacheKey, pathOfDeviceCacheKey, pathsToEvict, externalPhotoUrl } from "./recipePhotos";
 
 describe("storagePathOf", () => {
   it("公開 URL の形からパスを取り出す", () => {
@@ -32,5 +32,18 @@ describe("端末キャッシュのキー", () => {
 describe("pathsToEvict", () => {
   it("一覧に無くなった写真だけを消す", () => {
     expect(pathsToEvict(["a/1.jpg", "b/2.jpg", "a/3.jpg"], new Set(["a/1.jpg", "a/3.jpg"]))).toEqual(["b/2.jpg"]);
+  });
+});
+
+describe("externalPhotoUrl", () => {
+  it("外部の画像は自分のサーバーを通す（CSP で止められるので）", () => {
+    expect(externalPhotoUrl("https://img.example.com/a b.jpg?x=1")).toBe(
+      "/api/recipe/image?url=" + encodeURIComponent("https://img.example.com/a b.jpg?x=1"),
+    );
+    expect(externalPhotoUrl("http://img.example.com/a.jpg")).toMatch(/^\/api\/recipe\/image\?url=/);
+  });
+  it("data: と blob: はそのまま", () => {
+    expect(externalPhotoUrl("data:image/png;base64,AAA")).toBe("data:image/png;base64,AAA");
+    expect(externalPhotoUrl("blob:https://imbrex.app/x")).toBe("blob:https://imbrex.app/x");
   });
 });
