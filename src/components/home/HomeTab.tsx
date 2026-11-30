@@ -11,6 +11,7 @@ import { compareByNotifyAt, formatNotifyAt, syncChoreNotifications } from "@/lib
 import { cn } from "@/lib/utils";
 import { WeatherWidget } from "./WeatherWidget";
 import { ChoreBalanceBar } from "./ChoreBalanceBar";
+import { WeightChip } from "@/components/settings/WeightChip";
 import { ScheduleTimeline } from "@/components/calendar/ScheduleTimeline";
 
 import { getJSTToday, isSameDay, toDateStr } from "@/lib/dates";
@@ -44,6 +45,8 @@ export function HomeTab() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [addingTask, setAddingTask] = useState<"personal" | "household" | null>(null);
   const [newLabel, setNewLabel] = useState("");
+  // CHORES に一度きりの家事を足すときの重さ（分担の点数）。既定は 普
+  const [newWeight, setNewWeight] = useState(2);
 
   useEffect(() => {
     if (!householdId) return;
@@ -91,8 +94,11 @@ export function HomeTab() {
   const handleAddTask = async (type: "personal" | "household") => {
     if (!newLabel.trim() || !householdId) return;
     const userId = type === "personal" ? (user?.id ?? null) : null;
-    await addChore(householdId, newLabel.trim(), false, undefined, toDateStr(selectedDate), userId);
+    // 重さは分担に数える CHORES（担当者なし）のときだけ意味がある
+    await addChore(householdId, newLabel.trim(), false, undefined, toDateStr(selectedDate), userId,
+      type === "household" ? newWeight : undefined);
     setNewLabel("");
+    setNewWeight(2);
     setAddingTask(null);
   };
 
@@ -164,7 +170,7 @@ export function HomeTab() {
               <div className="flex items-center justify-between mb-2">
                 <p className="text-[9px] tracking-[0.3em] text-muted-foreground uppercase">{label}</p>
                 <button
-                  onClick={() => { setAddingTask(type); setNewLabel(""); }}
+                  onClick={() => { setAddingTask(type); setNewLabel(""); setNewWeight(2); }}
                   className="text-[10px] text-muted-foreground tracking-wider"
                 >
                   + add
@@ -183,8 +189,11 @@ export function HomeTab() {
                       if (e.key === "Escape") { setAddingTask(null); setNewLabel(""); }
                     }}
                     placeholder="new task"
-                    className="flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
+                    className="flex-1 min-w-0 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
                   />
+                  {type === "household" && (
+                    <WeightChip weight={newWeight} onChange={setNewWeight} label="追加する家事" />
+                  )}
                   <button onClick={() => handleAddTask(type)} className="text-[10px] text-muted-foreground">save</button>
                 </div>
               )}

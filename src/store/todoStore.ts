@@ -22,7 +22,7 @@ interface TodoState {
   addUrgentTodo: (householdId: string, label: string, userId: string) => Promise<void>;
   toggleUrgentTodo: (id: string, done: boolean) => Promise<void>;
   deleteUrgentTodo: (id: string) => Promise<void>;
-  addChore: (householdId: string, label: string, repeat: boolean, dayOfWeek?: number, dueDate?: string, userId?: string | null) => Promise<void>;
+  addChore: (householdId: string, label: string, repeat: boolean, dayOfWeek?: number, dueDate?: string, userId?: string | null, weight?: number) => Promise<void>;
   deleteChore: (id: string) => Promise<void>;
   subscribeRealtime: (householdId: string) => () => void;
 }
@@ -228,7 +228,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
     set((s) => ({ urgentTodos: s.urgentTodos.filter((t) => t.id !== id) }));
   },
 
-  addChore: async (householdId, label, repeat, dayOfWeek, dueDate, userId) => {
+  addChore: async (householdId, label, repeat, dayOfWeek, dueDate, userId, weight) => {
     const supabase = createClient();
     await ensureSession();
     const maxOrder = Math.max(0, ...get().routineDefinitions.map((d) => d.order));
@@ -243,6 +243,8 @@ export const useTodoStore = create<TodoState>((set, get) => ({
         day_of_month: null,
         due_date: repeat ? null : (dueDate ?? null),
         order: maxOrder + 1,
+        // 重さ（分担の点数）。既定の 普(2) なら送らない
+        ...(weight !== undefined && weight !== 2 ? { weight } : {}),
       })
       .select()
       .single();
