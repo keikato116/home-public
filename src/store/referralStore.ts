@@ -23,8 +23,10 @@ export interface ReferralStatus {
 export interface ReferralReward {
   id: string;
   role: "referrer" | "referred";
-  kind: "grant" | "no_change" | "offer_code" | "pending_code";
+  /** promo_offer: App Store のプロモーションオファー（アプリの中で受け取る）。受け取ったら claimed_at が入る */
+  kind: "grant" | "no_change" | "promo_offer" | "offer_code" | "pending_code";
   offer_code: string | null;
+  claimed_at: string | null;
   created_at: string;
 }
 
@@ -47,6 +49,10 @@ interface State {
   redeem: (code: string, partnerInvite?: string | null) => Promise<RedeemResult>;
   /** 加入から1週間たった紹介の特典を付ける（自分の分）。アプリを開いたときに呼ぶ */
   processMine: () => Promise<void>;
+  /** プロモーションオファーを受け取ったと記録する */
+  markClaimed: (rewardId: string) => Promise<void>;
+  /** プロモーションオファーで受け取れないとき、オファーコードに替える */
+  switchToCode: (rewardId: string) => Promise<boolean>;
 }
 
 const UNAVAILABLE: ReferralStatus = { code: null, eligible: false, redeemed: false, referred_count: 0 };
@@ -81,11 +87,14 @@ export const useReferralStore = create<State>((set, get) => ({
   loadRewards: async () => {
     try {
       await ensureSession();
-      const { data } = await createClient()
-        .from("referral_rewards")
-        .select("id, role, kind, offer_code, created_at")
-        .order("created_at", { ascending: false });
-      set({ rewards: (data ?? []) as ReferralReward[] });
+      const supabase = createClient();
+      const read = (columns: string) =>
+        supabase.from("referral_rewards").select(columns).order("created_at", { ascending: false });
+      let res = await read("id, role, kind, offer_code, claimed_at, created_at");
+      // claimed_at を足す SQL（2026-12-03_referral_promo_offer.sql）の前でも一覧は出す
+      if (res.error) res = await read("id, role, kind, offer_code, created_at");
+      const rows = (res.data ?? []) as unknown as Partial<ReferralReward>[];
+      set({ rewards: rows.map((r) => ({ ...r, claimed_at: r.claimed_at ?? null }) as ReferralReward) });
     } catch {
       // 出せないだけ
     }
@@ -109,6 +118,27 @@ export const useReferralStore = create<State>((set, get) => ({
       return result;
     } catch {
       return "error";
+    }
+  },
+
+  markClaimed: async (rewardId) => {
+    try {
+      await ensureSession();
+      await createClient().rpc("claim_referral_promo", { p_reward: rewardId });
+    } catch {
+      // 記録できなくても受け取りは済んでいる。ボタンがもう一度出るだけ
+    }
+    await get().loadRewards();
+  },
+
+  switchToCode: async (rewardId) => {
+    try {
+      await ensureSession();
+      const { error } = await createClient().rpc("referral_reward_to_code", { p_reward: rewardId });
+      await get().loadRewards();
+      return !error;
+    } catch {
+      return false;
     }
   },
 

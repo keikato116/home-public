@@ -106,3 +106,34 @@ export function isUserCancelled(err: unknown): boolean {
     /cancel/i.test(e?.message ?? "")
   );
 }
+
+// ── 紹介の特典（プロモーションオファー） ─────────────────────────────
+// App Store Connect のサブスクに作った「無料・1か月」のプロモーションオファー。
+// 加入中の人がこれで「購入」すると、次の更新日から1か月が無料になる。
+// 署名は RevenueCat が App 内課金キーで行う（getPromotionalOffer）。
+export const REFERRAL_PROMO_OFFER_ID = "referral_1m";
+
+export type PromoResult = "ok" | "cancelled" | "unavailable";
+
+/**
+ * 紹介の特典（1か月無料）を受け取る。iPhone アプリの中でだけ使える。
+ * unavailable: ブラウザ・オファーが見つからない・この人は対象外（加入したことが無い等）
+ */
+export async function purchaseReferralMonth(): Promise<PromoResult> {
+  if (!purchasesAvailable() || !configured) return "unavailable";
+  const packages = await fetchPackages();
+  for (const pkg of packages) {
+    const discount = pkg.product.discounts?.find((d) => d.identifier === REFERRAL_PROMO_OFFER_ID);
+    if (!discount) continue;
+    try {
+      const offer = await Purchases.getPromotionalOffer({ product: pkg.product, discount });
+      if (!offer) return "unavailable";
+      await Purchases.purchaseDiscountedPackage({ aPackage: pkg, discount: offer });
+      return "ok";
+    } catch (e) {
+      if (isUserCancelled(e)) return "cancelled";
+      return "unavailable";
+    }
+  }
+  return "unavailable";
+}

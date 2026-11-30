@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Copy, Share2, ExternalLink } from "lucide-react";
 import { useReferralStore, type ReferralReward } from "@/store/referralStore";
 import { offerCodeRedeemUrl } from "@/lib/constants";
+import { purchaseReferralMonth, purchasesAvailable } from "@/lib/purchases";
 
 // 紹介（設定の account → invite）。自分の紹介コードを見せて、届いた特典を出す。
 // 紹介コードを入れるのは最初の設定（スライド）でだけ。ここでは入れられない。
@@ -11,9 +12,56 @@ import { offerCodeRedeemUrl } from "@/lib/constants";
 const REWARD_LABEL: Record<ReferralReward["kind"], string> = {
   grant: "1ヶ月延長しました",
   no_change: "無期限でご利用中のため変更なし",
+  promo_offer: "1ヶ月無料（次の更新日から）",
   offer_code: "1ヶ月無料のコード",
   pending_code: "1ヶ月無料のコードを準備中です",
 };
+
+/** プロモーションオファーの受け取り。iPhone アプリの中で Apple の確認画面を出す */
+function PromoClaim({ r }: { r: ReferralReward }) {
+  const { markClaimed, switchToCode } = useReferralStore();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const native = purchasesAvailable();
+
+  if (r.claimed_at) return <p className="text-[11px] text-muted-foreground">受け取り済み</p>;
+
+  const claim = async () => {
+    setBusy(true);
+    setMessage(null);
+    const result = await purchaseReferralMonth();
+    setBusy(false);
+    if (result === "ok") await markClaimed(r.id);
+    else if (result === "unavailable") setMessage("受け取れませんでした。下の「コードで受け取る」をお試しください");
+  };
+
+  const toCode = async () => {
+    setBusy(true);
+    const ok = await switchToCode(r.id);
+    setBusy(false);
+    if (!ok) setMessage("切り替えられませんでした。時間をおいてお試しください");
+  };
+
+  return (
+    <div className="space-y-1.5 pt-0.5">
+      {native ? (
+        <button
+          onClick={claim}
+          disabled={busy}
+          className="rounded-full bg-foreground text-background text-[12px] px-4 py-2 disabled:opacity-40"
+        >
+          {busy ? "確認中…" : "1ヶ月無料を受け取る"}
+        </button>
+      ) : (
+        <p className="text-[11px] text-muted-foreground">iPhone アプリの設定 → invite から受け取れます</p>
+      )}
+      {message && <p className="text-[11px] text-red-500 leading-relaxed">{message}</p>}
+      <button onClick={toCode} disabled={busy} className="block text-[10px] text-muted-foreground underline underline-offset-4">
+        うまくいかないときはコードで受け取る
+      </button>
+    </div>
+  );
+}
 
 function RewardRow({ r }: { r: ReferralReward }) {
   const date = new Date(r.created_at);
@@ -26,6 +74,7 @@ function RewardRow({ r }: { r: ReferralReward }) {
         <span className="text-[10px] text-muted-foreground tabular-nums">{when}</span>
       </div>
       <p className="text-[11px] text-muted-foreground">{REWARD_LABEL[r.kind]}</p>
+      {r.kind === "promo_offer" && <PromoClaim r={r} />}
       {r.kind === "offer_code" && r.offer_code && (
         <div className="flex items-center gap-3 pt-0.5">
           <code className="text-[13px] tracking-widest">{r.offer_code}</code>
