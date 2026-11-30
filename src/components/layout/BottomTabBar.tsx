@@ -20,7 +20,7 @@ const TABS = [
 ];
 
 export function BottomTabBar() {
-  const { activeTab, setActiveTab, setSettingsOpen, bumpCalendarView, memberCount } = useAuthStore();
+  const { activeTab, setActiveTab, settingsOpen, setSettingsOpen, bumpCalendarView, bumpSettingsHome, memberCount } = useAuthStore();
   const entitled = useSubscriptionStore((s) => s.entitled);
   const hiddenTabs = usePrefsStore((s) => s.hiddenTabs);
 
@@ -44,11 +44,14 @@ export function BottomTabBar() {
     >
       <div className="flex flex-1 items-center justify-evenly">
         {tabs.map(({ id, icon: Icon }) => {
-          const active = activeTab === id;
+          // 設定を開いている間は、設定のボタンだけを選択中にする
+          const active = !settingsOpen && activeTab === id;
           return (
             <button
               key={id}
               onClick={() => {
+                // 設定は他のタブと同じ扱い。別のタブを押せば設定を閉じてそのタブへ
+                if (settingsOpen) { setSettingsOpen(false); setActiveTab(id); return; }
                 if (activeTab === id && id === "calendar") bumpCalendarView();
                 else setActiveTab(id);
               }}
@@ -74,12 +77,23 @@ export function BottomTabBar() {
         })}
       </div>
       <button
-        onClick={() => setSettingsOpen(true)}
-        className="w-10 flex-shrink-0 flex items-center justify-center pt-3 text-muted-foreground/60 hover:text-foreground transition-colors"
+        onClick={() => (settingsOpen ? bumpSettingsHome() : setSettingsOpen(true))}
+        className="relative w-10 flex-shrink-0 flex items-center justify-center pt-3 transition-colors"
         style={{ paddingBottom: "var(--tabbar-pad-bottom)" }}
         aria-label="settings"
+        aria-current={settingsOpen ? "page" : undefined}
       >
-        <Settings size={18} strokeWidth={1.5} />
+        <Settings
+          size={18}
+          strokeWidth={settingsOpen ? 2 : 1.5}
+          className={settingsOpen ? "text-foreground" : "text-muted-foreground/60"}
+        />
+        {settingsOpen && (
+          <span
+            className="absolute w-1 h-1 rounded-full bg-foreground"
+            style={{ bottom: "var(--tabbar-dot-bottom)" }}
+          />
+        )}
       </button>
     </nav>
   );

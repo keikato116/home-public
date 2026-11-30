@@ -19,7 +19,7 @@ import { NameSettings } from "./NameSettings";
 import { MealSettings } from "./MealSettings";
 import { TabSettings } from "./TabSettings";
 import { DeleteAccount } from "./DeleteAccount";
-import { X, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
+import { LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 
 // 設定。項目が増えて1枚に並べると見通しが悪くなったので、
 // 最初は「項目名 + 今の状態のひとこと」の一覧だけを出し、押すとその項目だけの画面を開く。
@@ -105,7 +105,7 @@ function useRows(): { group: string; rows: Row[] }[] {
 }
 
 export function SettingsPage() {
-  const { householdId, setSettingsOpen, signOut, settingsSection } = useAuthStore();
+  const { householdId, signOut, settingsSection, settingsHomeSignal } = useAuthStore();
   const { load } = useSettingsStore();
   const loadChoreSets = useChoreSetStore((s) => s.load);
   // 割り勘の「settle: ›」などから、項目を指定して開かれることがある
@@ -121,13 +121,27 @@ export function SettingsPage() {
     loadChoreSets(householdId);
   }, [householdId, load, loadChoreSets]);
 
+  // 開いている間に下の設定ボタンを押したら一覧に戻る
+  const homeSignal = useRef(settingsHomeSignal);
+  useEffect(() => {
+    if (settingsHomeSignal !== homeSignal.current) {
+      homeSignal.current = settingsHomeSignal;
+      setOpen(null);
+    }
+  }, [settingsHomeSignal]);
+
   // 開く・戻るたびに一番上から
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [open]);
 
   return (
-    <div ref={scroller} className="fixed inset-0 bg-background z-40 overflow-y-auto">
+    // 下のタブのバーは隠さない（設定も他のタブと同じく、下のバーで行き来する）
+    <div
+      ref={scroller}
+      className="fixed inset-x-0 top-0 bg-background z-40 overflow-y-auto"
+      style={{ bottom: "calc(52px + var(--safe-bottom))" }}
+    >
       <div className="max-w-xl mx-auto px-7 py-8">
         {open ? (
           <>
@@ -142,16 +156,7 @@ export function SettingsPage() {
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-[22px] tracking-wide">settings</h2>
-              <button
-                onClick={() => setSettingsOpen(false)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="閉じる"
-              >
-                <X size={16} />
-              </button>
-            </div>
+            <h2 className="text-[22px] tracking-wide mb-8">settings</h2>
 
             <div className="space-y-7">
               {groups.map(({ group, rows }) => (

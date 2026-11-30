@@ -56,6 +56,8 @@ interface AuthState {
   settingsSection: string | null;
   activeTab: string;
   calendarViewSignal: number;
+  /** 設定を開いている間に下の設定ボタンを押したら増える（項目の画面から一覧に戻る） */
+  settingsHomeSignal: number;
   isOwner: boolean;
   members: HouseholdMember[];
   /** null = 未取得。ソロ判定はこれが 1 以下かどうかで行う。 */
@@ -72,6 +74,7 @@ interface AuthState {
   setSettingsOpen: (open: boolean, section?: string) => void;
   setActiveTab: (tab: string) => void;
   bumpCalendarView: () => void;
+  bumpSettingsHome: () => void;
   init: () => Promise<void>;
   signOut: () => Promise<void>;
   reAuthGoogle: () => Promise<void>;
@@ -90,6 +93,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   settingsSection: null,
   activeTab: "home",
   calendarViewSignal: 0,
+  settingsHomeSignal: 0,
   isOwner: false,
   members: [],
   memberCount: null,
@@ -158,6 +162,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setSettingsOpen: (open, section) => set({ settingsOpen: open, settingsSection: open ? (section ?? null) : null }),
   setActiveTab: (tab) => set({ activeTab: tab }),
   bumpCalendarView: () => set((s) => ({ calendarViewSignal: s.calendarViewSignal + 1 })),
+  bumpSettingsHome: () => set((s) => ({ settingsHomeSignal: s.settingsHomeSignal + 1 })),
 
   init: async () => {
     const supabase = createClient();
