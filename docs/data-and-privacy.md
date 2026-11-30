@@ -38,6 +38,7 @@
 | 献立 | meal_plans | 世帯（部屋をまたぐ） |
 | 予定 | local_calendar_events, calendar_settings | 世帯（user_id は作成者） |
 | 行事（カレンダーの year） | household_events（名前・種類・時期・URL・メモ） | 世帯。書き込みは有料（`2026-11-30_household_events.sql`） |
+| 家事のセット | chore_sets（セット名と、中の家事の名前・重さ） | 世帯。書き込みは有料。部屋の区切りあり（`2026-12-01_chore_sets.sql`） |
 | 割り勘 | split_sessions, split_subscriptions, family_card_totals | 世帯 + **現在の部屋のみ** |
 | 割り勘の設定 | split_settings（締め日・負担比率） | 世帯 |
 | 固定費の項目 | split_utilities（通信・電気など） | 世帯（部屋をまたぐ） |
@@ -66,7 +67,7 @@ URL から取り込んだレシピは、サイトの画像を持たない。
 `household_hidden_periods` に記録し、その期間に作られた**共有の行**を見せない（restrictive ポリシー
 "room scope"、`2026-12-01_room_hidden_periods.sql`）。
 
-- **見えなくなる**: 家事（一覧・チェック）・やること・献立・アプリで入れた予定・year の行事・
+- **見えなくなる**: 家事（一覧・チェック・セット）・やること・献立・アプリで入れた予定・year の行事・
   割り勘（記録・サブスク・カード請求・固定費）・共有の買い物
 - **見えたまま**: 1人でいた期間（招待する前・相手が抜けたあと）に作ったもの。自分専用のもの
   （自分の PERSONAL の家事・自分だけの買い物メモ・自分で入れた予定・自分のチェックの記録）

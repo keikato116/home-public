@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // 移動: 本人にしか見えない買い物アイテム。置いていくと本人からも見えなくなるので、
 //       どちらの場合も行ごと持っていく。
 //
-// 複製: 家事ルーティン・やること・献立。2026-12-01 から、複製するのは
+// 複製: 家事ルーティン・家事のセット・やること・献立。2026-12-01 から、複製するのは
 //       「1人で使っていた人が、相手の世帯に移るとき」だけ（copyOwnSetup = true）。
 //       しかも、前の相手と2人でいた期間（household_hidden_periods）に作られたものは除く。
 //       1人で用意したものは引き継ぐが、前の相手と決めたものは次の相手に見せない、という
@@ -73,6 +73,15 @@ export async function transferHouseholdData(
   const routineRows = copyRows(myRoutines, toHouseholdId);
   if (routineRows.length > 0) {
     const { error } = await admin.from("routine_definitions").insert(routineRows);
+    if (error) return error.message;
+  }
+
+  // 家事のセット（表がまだ無い＝SQL 未実行なら data が空で何もしない）
+  const { data: choreSets } = await admin
+    .from("chore_sets").select("*").eq("household_id", fromHouseholdId);
+  const setRows = copyRows(outsidePeriods((choreSets ?? []) as Row[], periods), toHouseholdId);
+  if (setRows.length > 0) {
+    const { error } = await admin.from("chore_sets").insert(setRows);
     if (error) return error.message;
   }
 

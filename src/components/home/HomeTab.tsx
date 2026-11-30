@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { WeatherWidget } from "./WeatherWidget";
 import { ChoreBalanceBar } from "./ChoreBalanceBar";
 import { WeightChip } from "@/components/settings/WeightChip";
+import { useChoreSetStore, type ChoreSet } from "@/store/choreSetStore";
 import { ScheduleTimeline } from "@/components/calendar/ScheduleTimeline";
 
 import { getJSTToday, isSameDay, toDateStr } from "@/lib/dates";
@@ -89,6 +90,29 @@ export function HomeTab() {
     if (!householdId) return;
     if (done) await markRoutineUndone(householdId, id);
     else await markRoutineDone(householdId, id);
+  };
+
+  // 家事のセット（設定の CHORE SETS）。CHORES の「+ add」を開いたときに上に並べる
+  const { sets: choreSets, load: loadChoreSets } = useChoreSetStore();
+  const [addingSet, setAddingSet] = useState<string | null>(null);
+  useEffect(() => {
+    if (householdId) loadChoreSets(householdId);
+  }, [householdId, loadChoreSets]);
+
+  const handleAddSet = async (set: ChoreSet) => {
+    if (!householdId || addingSet) return;
+    setAddingSet(set.id);
+    try {
+      // 順番どおりに入れる（order が1つずつ増える）
+      for (const item of set.items) {
+        await addChore(householdId, item.label, false, undefined, toDateStr(selectedDate), null, item.weight);
+      }
+    } finally {
+      setAddingSet(null);
+      setNewLabel("");
+      setNewWeight(2);
+      setAddingTask(null);
+    }
   };
 
   const handleAddTask = async (type: "personal" | "household") => {
@@ -176,6 +200,26 @@ export function HomeTab() {
                   + add
                 </button>
               </div>
+              {addingTask === type && type === "household" && choreSets.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1 pb-1">
+                  {choreSets.map(cs => (
+                    <button
+                      key={cs.id}
+                      type="button"
+                      onClick={() => handleAddSet(cs)}
+                      disabled={addingSet !== null}
+                      title={cs.items.map(i => i.label).join("・")}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full border border-border text-[11px] transition-colors hover:border-foreground",
+                        addingSet === cs.id && "opacity-50"
+                      )}
+                    >
+                      + {cs.name}
+                      <span className="ml-1 text-[9px] text-muted-foreground tabular-nums">{cs.items.length}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {addingTask === type && (
                 <div className="flex items-center gap-3 py-2">
                   <span className="w-[15px] h-[15px] rounded border border-border flex-shrink-0" />

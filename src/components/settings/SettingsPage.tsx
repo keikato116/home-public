@@ -6,6 +6,7 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { CalendarSettings } from "./CalendarSettings";
 import { WeeklyChoresSettings } from "./WeeklyChoresSettings";
 import { MonthlyChoresSettings } from "./MonthlyChoresSettings";
+import { ChoreSetsSettings } from "./ChoreSetsSettings";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { NotificationSettings } from "./NotificationSettings";
 import { BILLING_ENABLED } from "@/lib/constants";
@@ -63,6 +64,10 @@ export function SettingsPage() {
 
         <div className="border-t border-border pt-6">
           <MonthlyChoresSettings />
+        </div>
+
+        <div className="border-t border-border pt-6">
+          <ChoreSetsSettings />
         </div>
 
         <div className="border-t border-border pt-6">
