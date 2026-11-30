@@ -39,7 +39,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-[13px] tracking-wide">取得する情報</h2>
         <ul className="text-[12px] text-muted-foreground leading-relaxed space-y-1">
-          <li>・アカウント情報（サインインに使用した Google アカウントのメールアドレス、表示名）</li>
+          <li>・アカウント情報（サインインに使用した Google または Apple のアカウントのメールアドレス、表示名）</li>
           <li>・アプリ内で入力・保存した内容（やること、家事の予定と実施記録、買い物リスト、レシピとその写真、献立、精算の記録）</li>
           <li>・Google カレンダーの予定（読み取りのみ。お客様が連携を許可した場合）</li>
           <li>・おおよその位置情報（緯度経度。天気の表示にのみ使用します）</li>

@@ -30,7 +30,7 @@ export default function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-[13px] tracking-wide">2. アカウント</h2>
         <p className="text-[12px] text-muted-foreground leading-relaxed">
-          本アプリの利用には、Google アカウントでのサインインが必要です。
+          本アプリの利用には、Google アカウントまたは Apple アカウントでのサインインが必要です。
           アカウントの管理はお客様の責任で行ってください。
         </p>
         <p className="text-[12px] text-muted-foreground leading-relaxed">

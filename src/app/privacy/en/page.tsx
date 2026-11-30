@@ -53,7 +53,7 @@ export default function PrivacyEnPage() {
 
       <Section title="Information we collect">
         <UL>
-          <li>・Account details — the email address and display name from the Google account used to sign in</li>
+          <li>・Account details — the email address and display name from the Google or Apple account used to sign in</li>
           <li>・Content you enter — tasks, chores and their completion records, shopping lists, recipes and their photos, meal plans, expense records</li>
           <li>・Google Calendar events — read only, and only if you connect your calendar</li>
           <li>・Approximate location — latitude and longitude, used solely to show the weather</li>
