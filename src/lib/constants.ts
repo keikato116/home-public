@@ -71,9 +71,9 @@ export const PRIVACY_URL = "/privacy";
 export const MANAGE_SUBSCRIPTION_URL = "https://apps.apple.com/account/subscriptions";
 
 // App Store でのこのアプリの ID（App Store Connect の「App 情報 → Apple ID」の数字）。
-// 紹介の特典のオファーコードを、App Store の引き換え画面で開くのに使う。空のうちは
+// 紹介の特典のオファーコードを、App Store の引き換え画面で開くのに使う。空にすると
 // コードだけを見せて、App Store で手入力してもらう。
-export const APP_STORE_APP_ID = "";
+export const APP_STORE_APP_ID = "6811777757";
 
 /** オファーコードの引き換え画面の URL。ID が未設定なら null */
 export function offerCodeRedeemUrl(code: string): string | null {
