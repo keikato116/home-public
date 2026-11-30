@@ -11,10 +11,12 @@ import { internalError } from "@/lib/server/errors";
 // 買い物リスト・やること・レシピ・献立）は世帯を作った人に残る。結果が押した人に
 // 依存しないので、「先に押したほうがデータを持っていく」早い者勝ちにならない。
 //
-// 抜ける人には新しい1人用の世帯をここで作り、暮らしの土台になるものを持たせる。
+// 抜ける人には新しい1人用の世帯をここで作る。
 //   移す  : 自分にしか見えない買い物アイテム（置いていくと本人からも見えなくなる）
-//   複製  : レシピ・家事ルーティン・やること・献立（2人で作ったものなので両方が持つ）
-//   残す  : 割り勘・共有の買い物リスト（相手との記録。部屋が変わるので表示もされない）
+//   残す  : 家事ルーティン・やること・献立・割り勘・共有の買い物リスト。2人で決めた・2人の記録なので、
+//           抜ける人は持っていかない（2026-12-01 まではここで複製していた）。残った人からも、
+//           2人でいた期間の分は見えなくなる（household_hidden_periods）
+//   レシピ: 持ち主が人なので、何もしなくてもそれぞれについてくる
 //
 // カレンダーが見えなくなるのは household_members を消すだけでは不十分。
 // /api/partner-calendar は service role で user_tokens を household_id で引くので、
@@ -92,9 +94,8 @@ export async function POST() {
       return internalError("dissolve", joinError, "failed to dissolve");
     }
 
-    // レシピ・家事・やること・献立を複製し、自分専用の買い物アイテムを移す。
-    // 参加（/api/household/join）と同じ処理を使っている。
-    const copyError = await transferHouseholdData(admin, oldHouseholdId, newHouseholdId, leaverId);
+    // 自分専用の買い物アイテムを移す。2人で決めた家事などは複製しない。
+    const copyError = await transferHouseholdData(admin, oldHouseholdId, newHouseholdId, leaverId, { copyOwnSetup: false });
     if (copyError) {
       return internalError("dissolve", copyError, "failed to dissolve");
     }

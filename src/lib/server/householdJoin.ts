@@ -103,7 +103,7 @@ export async function assertCanJoin(admin: Admin, targetId: string, userId: stri
 /**
  * userId を targetId の世帯に入れる（承認されたときに呼ぶ）。
  *   ・まだ世帯が無い人 → そのまま入る
- *   ・1人で使っている人 → いまの世帯を畳んで移る（レシピ・家事・やること・献立は複製して持っていく）
+ *   ・1人で使っている人 → いまの世帯を畳んで移る（1人で用意した家事・やること・献立は複製して持っていく。前の相手との期間の分は除く）
  * 入ったら、課金切れで抜けた人の再開を処理し、招待コードを作り直す。
  * 移ったら true。
  */
@@ -125,7 +125,7 @@ export async function addMemberToHousehold(admin: Admin, targetId: string, userI
     await pointTo(targetId);
   } else {
     // 先に複製する。移ってから失敗すると、古い世帯に戻る手段が無くなる。
-    const copyError = await transferHouseholdData(admin, currentId, targetId, userId);
+    const copyError = await transferHouseholdData(admin, currentId, targetId, userId, { copyOwnSetup: true });
     if (copyError) throw new Error(copyError);
 
     // 「抜けてから入る」順で。逆にすると一瞬2世帯に所属し、所属を maybeSingle() で
