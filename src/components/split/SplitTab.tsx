@@ -172,7 +172,8 @@ export function SplitTab() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-background overflow-x-hidden">
+    // 画面全体を1つにスクロールする（月の切り替え・合計・固定費も、レシートと一緒に流れる）
+    <div className="h-full bg-background overflow-y-auto overflow-x-hidden">
       {/* Period navigation */}
       <div className="px-6 pt-12 pb-2 flex items-center justify-between">
         <button onClick={() => goMonth(-1)} className="text-muted-foreground p-1"><ChevronLeft size={16} /></button>
@@ -304,7 +305,7 @@ export function SplitTab() {
         </div>
       </div>
 
-      {/* 固定費。レシートの一覧と違い、スクロールせず常に見える位置に置く */}
+      {/* 固定費 */}
       <UtilitiesSection
         utilities={utilities}
         amounts={utilityAmounts}
@@ -317,7 +318,7 @@ export function SplitTab() {
         onUpdateCard={updateUtilityCard}
       />
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 pb-6">
+      <div className="px-6 pb-6">
         {/* Session list */}
         {loading && <p className="text-[10px] text-muted-foreground text-center py-4">loading...</p>}
         {!loading && sessions.length === 0 && (
