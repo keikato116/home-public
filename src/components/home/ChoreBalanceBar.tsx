@@ -32,7 +32,10 @@ function SplitRow({ left, right }: { left: number; right: number }) {
 
 export function ChoreBalanceBar() {
   const householdId = useAuthStore((s) => s.householdId);
-  const members = useAuthStore((s) => s.members);
+  const allMembers = useAuthStore((s) => s.members);
+  const myId = useAuthStore((s) => s.user?.id);
+  // 見ている本人をいつも左（黒いバー）に。相手のスマホでは相手が左になる
+  const members = [...allMembers].sort((a, b) => Number(b.userId === myId) - Number(a.userId === myId));
   const defs = useTodoStore((s) => s.routineDefinitions);
   // チェックの保存が終わったとき・読み直したときに増える（画面のチェックより後）
   const completionsVersion = useTodoStore((s) => s.completionsVersion);
