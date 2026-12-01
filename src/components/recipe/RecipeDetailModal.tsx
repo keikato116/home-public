@@ -7,6 +7,7 @@ import { useRecipeCategoryStore } from "@/store/recipeCategoryStore";
 import { categoryChoices, subcategoryChoices } from "@/lib/recipeCategories";
 import { ExternalLink, X, Loader2, Pencil, Check } from "lucide-react";
 import { stepLines, hostOf, safeExternalUrl } from "@/lib/recipeSteps";
+import { ingredientLines } from "@/lib/recipeIngredients";
 import { RecipePhoto } from "./RecipePhoto";
 import { ZoomablePhoto } from "./ZoomablePhoto";
 import { cn } from "@/lib/utils";
@@ -315,7 +316,21 @@ export function RecipeDetailModal({ recipe, onClose }: Props) {
                 )}
               </div>
 
-              <p className="text-[13px] leading-[1.9] whitespace-pre-wrap">{displayIngredients}</p>
+              {/* 1行に1つ。左に材料名、右に分量（取り込んだときに1段落につながっていても分ける） */}
+              <ul className="divide-y divide-border/40 border-y border-border/40">
+                {ingredientLines(displayIngredients ?? "").map((line, i) =>
+                  line.amount ? (
+                    <li key={i} className="flex items-baseline gap-4 py-2.5">
+                      <span className="flex-1 min-w-0 text-[13px] leading-snug">{line.name}</span>
+                      <span className="flex-shrink-0 max-w-[45%] text-right text-[12px] text-muted-foreground tabular-nums leading-snug">
+                        {line.amount}
+                      </span>
+                    </li>
+                  ) : (
+                    <li key={i} className="pt-3 pb-1.5 text-[11px] tracking-wide text-muted-foreground">{line.name}</li>
+                  ),
+                )}
+              </ul>
             </div>
           )}
 
