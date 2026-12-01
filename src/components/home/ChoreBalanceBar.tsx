@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { ensureSession } from "@/lib/supabase/helpers";
 import { useAuthStore } from "@/store/authStore";
 import { useTodoStore } from "@/store/todoStore";
 import {
@@ -43,14 +44,19 @@ export function ChoreBalanceBar() {
   useEffect(() => {
     if (!householdId) return;
     let cancelled = false;
-    createClient()
-      .from("routine_completions")
-      .select("definition_id, completed_by, completed_on")
-      .eq("household_id", householdId)
-      .gte("completed_on", prevStart)
-      .then(({ data }: { data: BalanceCompletion[] | null }) => {
-        if (!cancelled) setCompletions(data ?? []);
-      });
+    (async () => {
+      // ログインの準備が済む前に読むと、他人扱いで0件が返る（起動直後は前回の内容を先に出すので、
+      // この部品がログインより先に動く）。先にログインを確かめてから読む
+      await ensureSession();
+      const { data, error } = await createClient()
+        .from("routine_completions")
+        .select("definition_id, completed_by, completed_on")
+        .eq("household_id", householdId)
+        .gte("completed_on", prevStart);
+      // 読めなかったときは、前に出していた分担をそのまま残す
+      if (cancelled || error) return;
+      setCompletions((data ?? []) as BalanceCompletion[]);
+    })();
     return () => { cancelled = true; };
   }, [householdId, prevStart, completionsVersion]);
 
