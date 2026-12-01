@@ -28,6 +28,9 @@ interface TodoState {
   overdueIds: Set<string>;
   urgentTodos: SharedTodo[];
   loading: boolean;
+  /** チェックの保存が終わるたびに増える。今月の分担はこれを見て読み直す
+   *  （画面のチェックは保存より先に変わるので、それを見ると保存前の記録を読んでしまう） */
+  completionsVersion: number;
   todaysRoutines: () => RoutineTodo[];
   load: (householdId: string) => Promise<void>;
   markRoutineDone: (householdId: string, definitionId: string) => Promise<void>;
@@ -48,6 +51,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
   overdueIds: new Set(),
   urgentTodos: [],
   loading: false,
+  completionsVersion: 0,
 
   todaysRoutines: () => {
     const today = new Date();
@@ -181,6 +185,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
       urgentTodos: (todosRes.data ?? []) as SharedTodo[],
       loading: false,
     });
+    set((s) => ({ completionsVersion: s.completionsVersion + 1 }));
     writeSnapshot(`todo:${householdId}`, {
       date: todayStr,
       defs,
@@ -222,6 +227,8 @@ export const useTodoStore = create<TodoState>((set, get) => ({
         next.delete(definitionId);
         return { completedRoutineIds: next };
       });
+    } else {
+      set((s) => ({ completionsVersion: s.completionsVersion + 1 }));
     }
   },
 
@@ -248,6 +255,8 @@ export const useTodoStore = create<TodoState>((set, get) => ({
         next.add(definitionId);
         return { completedRoutineIds: next, completedByMap: { ...s.completedByMap, [definitionId]: before ?? "" } };
       });
+    } else {
+      set((s) => ({ completionsVersion: s.completionsVersion + 1 }));
     }
   },
 
@@ -392,7 +401,8 @@ export const useTodoStore = create<TodoState>((set, get) => ({
                 completedByMap[c.definition_id] = state.memberNameMap[c.completed_by];
               }
             }
-            set({ completedRoutineIds: completedIds, completedByMap });
+            // 相手のチェックも今月の分担に入るよう、読み直しの合図も出す
+            set((s) => ({ completedRoutineIds: completedIds, completedByMap, completionsVersion: s.completionsVersion + 1 }));
           });
       })
       .subscribe();

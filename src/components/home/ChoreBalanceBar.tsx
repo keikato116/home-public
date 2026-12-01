@@ -33,13 +33,12 @@ export function ChoreBalanceBar() {
   const householdId = useAuthStore((s) => s.householdId);
   const members = useAuthStore((s) => s.members);
   const defs = useTodoStore((s) => s.routineDefinitions);
-  const completedToday = useTodoStore((s) => s.completedRoutineIds);
+  // チェックの保存が終わったとき・読み直したときに増える（画面のチェックより後）
+  const completionsVersion = useTodoStore((s) => s.completionsVersion);
   const [completions, setCompletions] = useState<BalanceCompletion[] | null>(null);
   const [open, setOpen] = useState(false);
 
   const { thisStart, prevStart } = monthStarts(new Date());
-  // 今日のチェックが変わったら読み直す（点数が動くので）
-  const todayKey = Array.from(completedToday).sort().join(",");
 
   useEffect(() => {
     if (!householdId) return;
@@ -53,7 +52,7 @@ export function ChoreBalanceBar() {
         if (!cancelled) setCompletions(data ?? []);
       });
     return () => { cancelled = true; };
-  }, [householdId, prevStart, todayKey]);
+  }, [householdId, prevStart, completionsVersion]);
 
   const ids = members.map((m) => m.userId);
   const names = members.map((m) => (m.displayName ?? "").split(" ")[0] || "?");
