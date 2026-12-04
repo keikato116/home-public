@@ -6,6 +6,7 @@ import {
   LS_CACHED_USER, GOOGLE_CALENDAR_SCOPE,
 } from "@/lib/constants";
 import { startOAuth, startLinkIdentity } from "@/lib/nativeAuth";
+import { ensureSession } from "@/lib/supabase/helpers";
 
 // Google access-token lifecycle: storage, refresh, silent re-auth.
 // Kept separate from authStore (which owns session/household state);
@@ -79,7 +80,53 @@ export async function upsertUserToken(accessToken: string) {
   });
 }
 
+/**
+ * ログイン中の人に Google が付いているか。Apple だけで入った人は false。
+ * その人に Google のログインを勝手に出すと、開くたびに Google の画面が出続けるうえ、
+ * 進めると Apple とは別のアカウントに入ってしまう。
+ */
+export function hasGoogleIdentity(): boolean {
+  try {
+    const raw = localStorage.getItem(LS_CACHED_USER);
+    if (!raw) return false;
+    const user = JSON.parse(raw) as {
+      identities?: { provider?: string }[];
+      app_metadata?: { provider?: string; providers?: string[] };
+    };
+    return (
+      (user.identities?.some((i) => i.provider === "google") ?? false) ||
+      (user.app_metadata?.providers?.includes("google") ?? false) ||
+      user.app_metadata?.provider === "google"
+    );
+  } catch {
+    return false;
+  }
+}
+
+const LS_GOOGLE_REAUTH_AT = "google-reauth-at";
+const REAUTH_INTERVAL_MS = 30 * 60 * 1000;
+
+/**
+ * Google のログインを出し直す。続けて何度も出さないよう、30分に1回まで。
+ * （閉じても閉じても出てくる状態にしない）
+ */
+function reAuthGoogleOnce() {
+  if (typeof window === "undefined" || !localStorage.getItem(LS_CACHED_USER)) return;
+  const last = Number(localStorage.getItem(LS_GOOGLE_REAUTH_AT) || "0");
+  if (Date.now() - last < REAUTH_INTERVAL_MS) return;
+  localStorage.setItem(LS_GOOGLE_REAUTH_AT, String(Date.now()));
+  startGoogleOAuth().catch(() => {});
+}
+
 async function doRefresh(): Promise<string | null> {
+  // Google を繋いでいない人（Apple だけ）には、取り直すトークンがそもそも無い
+  if (!hasGoogleIdentity()) return null;
+
+  // サーバー（/api/tokens・/api/refresh-token）はログインの cookie で本人を確かめる。
+  // しばらく閉じていたあとはその期限が切れていて 401 になるので、先に更新しておく。
+  // これをしないと 401 を「Google に断られた」と取り違えて、開くたびに Google の画面が出ていた。
+  await ensureSession();
+
   let refreshToken = localStorage.getItem(LS_GOOGLE_REFRESH);
 
   if (!refreshToken) {
@@ -87,42 +134,45 @@ async function doRefresh(): Promise<string | null> {
     // 保存時に暗号化しているので、復号できるサーバー越しに取り直す。
     try {
       const res = await fetch("/api/tokens");
-      if (res.ok) {
-        const { refreshToken: stored } = await res.json();
-        if (stored) {
-          refreshToken = stored;
-          localStorage.setItem(LS_GOOGLE_REFRESH, stored);
-        }
+      // 読めなかった（未ログイン・通信切れ）ときは、無いと決めつけない。次の機会にまた試す
+      if (!res.ok) return null;
+      const { refreshToken: stored } = await res.json();
+      if (stored) {
+        refreshToken = stored;
+        localStorage.setItem(LS_GOOGLE_REFRESH, stored);
       }
-    } catch {}
+    } catch {
+      return null;
+    }
   }
 
   if (!refreshToken) {
-    // No refresh token anywhere — if the user is logged in, re-auth silently to get one
-    if (typeof window !== "undefined" && localStorage.getItem(LS_CACHED_USER)) {
-      startGoogleOAuth().catch(() => {});
-    }
+    // どこにも無い（サーバーにも保存されていない）ときだけ、取り直しのためにログインを出す
+    reAuthGoogleOnce();
     return null;
   }
 
   try {
-    const res = await fetch("/api/refresh-token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
-    });
+    const send = () =>
+      fetch("/api/refresh-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+    let res = await send();
+    if (res.status === 401) {
+      // こちらのログインの期限切れ。更新して1回だけやり直す（Google の判断ではない）
+      await ensureSession();
+      res = await send();
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       const googleError = err.googleError ?? "";
-      // Any non-transient Google error: clear stored token and re-auth automatically
-      const isNonTransient = res.status < 500;
-      if (isNonTransient) {
-        if (googleError === "invalid_grant" || googleError === "invalid_client") {
-          localStorage.removeItem(LS_GOOGLE_REFRESH);
-        }
-        if (typeof window !== "undefined" && localStorage.getItem(LS_CACHED_USER)) {
-          startGoogleOAuth().catch(() => {});
-        }
+      // Google がリフレッシュトークンを無効と言ったときだけ、捨ててログインし直す。
+      // それ以外（こちらの未ログイン・設定の不備・通信）は、ログインし直しても直らない
+      if (googleError === "invalid_grant") {
+        localStorage.removeItem(LS_GOOGLE_REFRESH);
+        reAuthGoogleOnce();
       }
       return null;
     }
