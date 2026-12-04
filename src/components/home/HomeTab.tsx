@@ -39,7 +39,7 @@ export function HomeTab() {
   const {
     load, subscribeRealtime,
     routineDefinitions, completedRoutineIds, completedByMap, memberNameMap, overdueIds,
-    markRoutineDone, markRoutineUndone, addChore, deleteChore,
+    markRoutineDone, markRoutineUndone, markRoutineSkipped, addChore, deleteChore, skippedRoutineIds,
   } = useTodoStore();
 
   const today = useRef(getJSTToday()).current;
@@ -254,17 +254,18 @@ export function HomeTab() {
                       {formatNotifyAt(r.notify_at)}
                     </span>
                   )}
-                  {/* 削除（×）は一度きりの家事（「+ add」で入れたもの）にだけ置く。間違えて入れたとき用。
-                      毎週・毎月の家事はここで消すと丸ごと消え、チェックの記録まで消えるので、設定から消す */}
-                  {r.frequency === "once" && (
-                    <button
-                      onClick={() => deleteChore(r.id)}
-                      className="text-muted-foreground opacity-60 hover:opacity-100 transition-opacity text-[14px] leading-none w-4 flex-shrink-0"
-                      aria-label={`${r.label}を消す`}
-                    >
-                      ×
-                    </button>
-                  )}
+                  {/* ×: 一度きりの家事は削除（間違えて入れたとき用）。毎週・毎月の家事は「今回だけスキップ」
+                      （設定の登録は残り、次の回はいつもどおり出る。分担には数えない） */}
+                  <button
+                    onClick={() => {
+                      if (r.frequency === "once") deleteChore(r.id);
+                      else if (householdId) markRoutineSkipped(householdId, r.id);
+                    }}
+                    className="text-muted-foreground opacity-60 hover:opacity-100 transition-opacity text-[14px] leading-none w-4 flex-shrink-0"
+                    aria-label={r.frequency === "once" ? `${r.label}を消す` : `${r.label}を今回だけスキップ`}
+                  >
+                    ×
+                  </button>
                 </div>
               ))}
               {activeTasks.length === 0 && doneTasks.length === 0 && addingTask !== type && (
@@ -280,7 +281,9 @@ export function HomeTab() {
                         aria-label="undo"
                       />
                       <span className="flex-1 text-[12px] line-through">{r.label}</span>
-                      {completedByMap[r.id] && (
+                      {skippedRoutineIds.has(r.id) ? (
+                        <span className="text-[10px] tracking-wider">skip</span>
+                      ) : completedByMap[r.id] && (
                         <span className="text-[10px] font-medium">{completedByMap[r.id][0]?.toUpperCase()}</span>
                       )}
                     </div>

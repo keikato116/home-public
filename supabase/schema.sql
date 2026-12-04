@@ -76,6 +76,8 @@ create table public.routine_completions (
   completed_on  date not null,
   completed_by  uuid references auth.users(id) on delete set null,
   completed_at  timestamptz default now(),
+  -- その回だけ飛ばした（2026-12-04_chore_skip.sql）。済んだ扱いだが分担には数えない
+  skipped       boolean not null default false,
   unique (definition_id, completed_on)
 );
 

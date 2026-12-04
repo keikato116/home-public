@@ -51,14 +51,17 @@ export function ChoreBalanceBar() {
       // ログインの準備が済む前に読むと、他人扱いで0件が返る（起動直後は前回の内容を先に出すので、
       // この部品がログインより先に動く）。先にログインを確かめてから読む
       await ensureSession();
+      // skipped 列（2026-12-04_chore_skip.sql）の前でも読めるよう * で取る
       const { data, error } = await createClient()
         .from("routine_completions")
-        .select("definition_id, completed_by, completed_on")
+        .select("*")
         .eq("household_id", householdId)
         .gte("completed_on", prevStart);
       // 読めなかったときは、前に出していた分担をそのまま残す
       if (cancelled || error) return;
-      setCompletions((data ?? []) as BalanceCompletion[]);
+      // 「今回だけスキップ」した回は分担に数えない
+      const rows = (data ?? []) as (BalanceCompletion & { skipped?: boolean })[];
+      setCompletions(rows.filter((r) => !r.skipped));
     })();
     return () => { cancelled = true; };
   }, [householdId, prevStart, completionsVersion]);

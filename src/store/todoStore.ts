@@ -14,6 +14,7 @@ interface TodoSnapshot {
   date: string;
   defs: RoutineDefinition[];
   completed: string[];
+  skipped?: string[];
   completedBy: Record<string, string>;
   names: Record<string, string>;
   overdue: string[];
@@ -23,6 +24,8 @@ interface TodoSnapshot {
 interface TodoState {
   routineDefinitions: RoutineDefinition[];
   completedRoutineIds: Set<string>;
+  /** 今日の分を「今回だけスキップ」した家事（completedRoutineIds にも入っている） */
+  skippedRoutineIds: Set<string>;
   completedByMap: Record<string, string>; // definitionId → display name
   memberNameMap: Record<string, string>;  // userId → display name
   overdueIds: Set<string>;
@@ -35,6 +38,8 @@ interface TodoState {
   load: (householdId: string) => Promise<void>;
   markRoutineDone: (householdId: string, definitionId: string) => Promise<void>;
   markRoutineUndone: (householdId: string, definitionId: string) => Promise<void>;
+  /** 毎週・毎月の家事を今回だけ飛ばす（設定の登録は残す）。分担には数えない */
+  markRoutineSkipped: (householdId: string, definitionId: string) => Promise<void>;
   addUrgentTodo: (householdId: string, label: string, userId: string) => Promise<void>;
   toggleUrgentTodo: (id: string, done: boolean) => Promise<void>;
   deleteUrgentTodo: (id: string) => Promise<void>;
@@ -46,6 +51,7 @@ interface TodoState {
 export const useTodoStore = create<TodoState>((set, get) => ({
   routineDefinitions: [],
   completedRoutineIds: new Set(),
+  skippedRoutineIds: new Set(),
   completedByMap: {},
   memberNameMap: {},
   overdueIds: new Set(),
@@ -79,6 +85,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
         set({
           routineDefinitions: snap.defs,
           completedRoutineIds: new Set(sameDay ? snap.completed : []),
+          skippedRoutineIds: new Set(sameDay ? snap.skipped ?? [] : []),
           completedByMap: sameDay ? snap.completedBy : {},
           memberNameMap: snap.names,
           overdueIds: new Set(snap.overdue),
@@ -94,7 +101,8 @@ export const useTodoStore = create<TodoState>((set, get) => ({
 
     const [defsRes, compsRes, todosRes, membersRes] = await Promise.all([
       supabase.from("routine_definitions").select("*").eq("household_id", householdId).order("order"),
-      supabase.from("routine_completions").select("definition_id, completed_by").eq("household_id", householdId).eq("completed_on", today),
+      // skipped 列（2026-12-04_chore_skip.sql）の前でも読めるよう * で取る
+      supabase.from("routine_completions").select("*").eq("household_id", householdId).eq("completed_on", today),
       supabase.from("shared_todos").select("*").eq("household_id", householdId).order("order"),
       supabase.from("member_profiles").select("user_id, display_name").eq("household_id", householdId),
     ]);
@@ -106,9 +114,11 @@ export const useTodoStore = create<TodoState>((set, get) => ({
 
     const defs = (defsRes.data ?? []) as RoutineDefinition[];
     const completedIds = new Set<string>();
+    const skippedIds = new Set<string>();
     const completedByMap: Record<string, string> = {};
-    for (const c of compsRes.data ?? []) {
+    for (const c of (compsRes.data ?? []) as { definition_id: string; completed_by: string | null; skipped?: boolean }[]) {
       completedIds.add(c.definition_id);
+      if (c.skipped) skippedIds.add(c.definition_id);
       if (c.completed_by && memberNameMap[c.completed_by]) {
         completedByMap[c.definition_id] = memberNameMap[c.completed_by];
       }
@@ -179,6 +189,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
     set({
       routineDefinitions: defs,
       completedRoutineIds: completedIds,
+      skippedRoutineIds: skippedIds,
       completedByMap,
       memberNameMap,
       overdueIds,
@@ -190,6 +201,7 @@ export const useTodoStore = create<TodoState>((set, get) => ({
       date: todayStr,
       defs,
       completed: Array.from(completedIds),
+      skipped: Array.from(skippedIds),
       completedBy: completedByMap,
       names: memberNameMap,
       overdue: Array.from(overdueIds),
@@ -232,14 +244,46 @@ export const useTodoStore = create<TodoState>((set, get) => ({
     }
   },
 
+  markRoutineSkipped: async (householdId, definitionId) => {
+    // 先に画面から消す（済みの欄に「skip」と出る）。保存できなかったら戻す
+    const userId = useAuthStore.getState().user?.id;
+    set((s) => ({
+      completedRoutineIds: new Set([...Array.from(s.completedRoutineIds), definitionId]),
+      skippedRoutineIds: new Set([...Array.from(s.skippedRoutineIds), definitionId]),
+    }));
+    const supabase = createClient();
+    await ensureSession();
+    const { error } = await supabase.from("routine_completions").upsert({
+      household_id: householdId,
+      definition_id: definitionId,
+      completed_on: toDateStr(new Date()),
+      completed_by: userId,
+      skipped: true,
+    });
+    if (error) {
+      set((s) => {
+        const done = new Set(s.completedRoutineIds);
+        done.delete(definitionId);
+        const skipped = new Set(s.skippedRoutineIds);
+        skipped.delete(definitionId);
+        return { completedRoutineIds: done, skippedRoutineIds: skipped };
+      });
+    } else {
+      set((s) => ({ completionsVersion: s.completionsVersion + 1 }));
+    }
+  },
+
   markRoutineUndone: async (householdId, definitionId) => {
     // 先に画面から外す。消せなかったら戻す
     const before = get().completedByMap[definitionId];
+    const wasSkipped = get().skippedRoutineIds.has(definitionId);
     set((s) => {
       const next = new Set(s.completedRoutineIds);
       next.delete(definitionId);
+      const skipped = new Set(s.skippedRoutineIds);
+      skipped.delete(definitionId);
       const restMap = Object.fromEntries(Object.entries(s.completedByMap).filter(([k]) => k !== definitionId));
-      return { completedRoutineIds: next, completedByMap: restMap };
+      return { completedRoutineIds: next, skippedRoutineIds: skipped, completedByMap: restMap };
     });
     const supabase = createClient();
     await ensureSession();
@@ -253,7 +297,9 @@ export const useTodoStore = create<TodoState>((set, get) => ({
       set((s) => {
         const next = new Set(Array.from(s.completedRoutineIds));
         next.add(definitionId);
-        return { completedRoutineIds: next, completedByMap: { ...s.completedByMap, [definitionId]: before ?? "" } };
+        const skipped = new Set(Array.from(s.skippedRoutineIds));
+        if (wasSkipped) skipped.add(definitionId);
+        return { completedRoutineIds: next, skippedRoutineIds: skipped, completedByMap: { ...s.completedByMap, [definitionId]: before ?? "" } };
       });
     } else {
       set((s) => ({ completionsVersion: s.completionsVersion + 1 }));
@@ -389,20 +435,22 @@ export const useTodoStore = create<TodoState>((set, get) => ({
         const state = get();
         supabase
           .from("routine_completions")
-          .select("definition_id, completed_by")
+          .select("*")
           .eq("household_id", householdId)
           .eq("completed_on", today)
-          .then(({ data }: { data: { definition_id: string; completed_by: string | null }[] | null }) => {
+          .then(({ data }: { data: { definition_id: string; completed_by: string | null; skipped?: boolean }[] | null }) => {
             const completedIds = new Set<string>();
+            const skippedIds = new Set<string>();
             const completedByMap: Record<string, string> = {};
             for (const c of data ?? []) {
               completedIds.add(c.definition_id);
+              if (c.skipped) skippedIds.add(c.definition_id);
               if (c.completed_by && state.memberNameMap[c.completed_by]) {
                 completedByMap[c.definition_id] = state.memberNameMap[c.completed_by];
               }
             }
             // 相手のチェックも今月の分担に入るよう、読み直しの合図も出す
-            set((s) => ({ completedRoutineIds: completedIds, completedByMap, completionsVersion: s.completionsVersion + 1 }));
+            set((s) => ({ completedRoutineIds: completedIds, skippedRoutineIds: skippedIds, completedByMap, completionsVersion: s.completionsVersion + 1 }));
           });
       })
       .subscribe();
