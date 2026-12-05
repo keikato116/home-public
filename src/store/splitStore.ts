@@ -25,6 +25,8 @@ interface SplitState {
   /** 表示中の月の固定費の金額。項目の id → 金額 */
   utilityAmounts: Record<string, number>;
   loading: boolean;
+  /** 読み込みに失敗した理由。前回の内容は残したまま出す */
+  loadError: string | null;
   loadSettings: (householdId: string) => Promise<void>;
   saveSettings: (householdId: string, patch: Partial<Omit<SplitSettings, "household_id">>) => Promise<void>;
   load: (householdId: string, from: string, to: string, periodYear: number, periodMonth: number) => Promise<void>;
@@ -54,6 +56,7 @@ export const useSplitStore = create<SplitState>((set, get) => ({
   utilities: [],
   utilityAmounts: {},
   loading: false,
+  loadError: null,
 
   loadSettings: async (householdId) => {
     const supabase = createClient();
@@ -129,6 +132,10 @@ export const useSplitStore = create<SplitState>((set, get) => ({
           .eq("month", periodMonth + 1),
       ]);
 
+    // 失敗の理由。表がまだ無い（マイグレーション前の固定費）は失敗に数えない
+    const failure = (rs: Awaited<ReturnType<typeof runQueries>>) =>
+      rs.find((r) => r.error && r.error.code !== "42P01" && r.error.code !== "PGRST205")?.error ?? null;
+
     try {
       // A request over a connection killed during background suspension aborts
       // after the fetch timeout; the retry uses a fresh connection and succeeds.
@@ -137,6 +144,18 @@ export const useSplitStore = create<SplitState>((set, get) => ({
         results = await runQueries();
       } catch {
         results = await runQueries();
+      }
+      if (failure(results)) {
+        // ログインの期限切れなど。取り直して1回だけやり直す
+        await createClient().auth.refreshSession().catch(() => {});
+        await ensureSession();
+        results = await runQueries();
+      }
+      const err = failure(results);
+      if (err) {
+        // 空で上書きしない（前回の内容と端末の控えを残す）
+        set({ loading: false, loadError: err.message });
+        return;
       }
       const [sessRes, totRes, subRes, utilRes, utilAmtRes] = results;
       const utilityAmounts: Record<string, number> = {};
@@ -150,10 +169,10 @@ export const useSplitStore = create<SplitState>((set, get) => ({
         utilities: (utilRes.data ?? []) as SplitUtility[],
         utilityAmounts,
       };
-      set({ ...next, loading: false });
+      set({ ...next, loading: false, loadError: null });
       writeSnapshot(snapKey, next);
-    } catch {
-      set({ loading: false });
+    } catch (e) {
+      set({ loading: false, loadError: e instanceof Error ? e.message : "読み込めませんでした" });
     }
   },
 

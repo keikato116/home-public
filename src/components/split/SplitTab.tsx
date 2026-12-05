@@ -20,7 +20,7 @@ import { getBillingPeriod, getCurrentPeriod, computeSettlement, formatDateHeader
 export function SplitTab() {
   const { householdId } = useAuthStore();
   const {
-    sessions, familyTotal, subscriptions, utilities, utilityAmounts, loading, settings,
+    sessions, familyTotal, subscriptions, utilities, utilityAmounts, loading, loadError, settings,
     load, loadSettings, saveSettings, addSession, deleteSession, setFamilyTotal,
     addSubscription, deleteSubscription, updateSessionStore, updateSessionCard, updateSubscriptionCard,
     addUtility, deleteUtility, updateUtilityCard, setUtilityAmount,
@@ -321,7 +321,10 @@ export function SplitTab() {
       <div className="px-6 pb-6">
         {/* Session list */}
         {loading && <p className="text-[10px] text-muted-foreground text-center py-4">loading...</p>}
-        {!loading && sessions.length === 0 && (
+        {loadError && (
+          <p className="text-[10px] text-red-500 text-center py-2 break-words">{loadError}</p>
+        )}
+        {!loading && !loadError && sessions.length === 0 && (
           <p className="text-[11px] text-muted-foreground text-center py-8">no receipts this month</p>
         )}
         {dates.map((date) => (

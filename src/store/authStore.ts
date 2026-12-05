@@ -191,7 +191,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         refreshAccessToken().catch(() => {});
       }
 
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (session) {
         if (session.access_token) setJwt(session.access_token);
         if (session.provider_token) {
@@ -262,9 +262,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           await upsertUserToken(token);
         }
         if (hid) await get().loadDisplayName();
-      } else if (!cachedUser) {
+      } else if (!cachedUser || !sessionError) {
+        // 端末にログインが残っていない（エラーなしで null）。控えの「ログイン中」で画面を出し続けると、
+        // 読み込みが全部ログインなし扱いになり、RLS で 0 件（割り勘が空など）になる。ログインし直してもらう
+        localStorage.removeItem(LS_CACHED_USER);
+        localStorage.removeItem(LS_CACHED_HOUSEHOLD);
+        localStorage.removeItem(LS_CACHED_INVITE);
         set({ user: null, householdId: null, inviteCode: null, accessToken: null, loading: false });
       } else {
+        // 通信できず期限切れのログインを取り直せなかっただけ。控えで表示を続け、つながったら取り直す
         set({ loading: false });
       }
     } catch {
