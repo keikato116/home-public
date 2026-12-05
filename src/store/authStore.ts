@@ -11,6 +11,7 @@ import {
 import { logOutPurchases } from "@/lib/purchases";
 import { clearRecipePhotoCache } from "@/lib/recipePhotos";
 import { clearSnapshots } from "@/lib/snapshot";
+import { backupSession, clearSessionBackup, restoreSession } from "@/lib/sessionBackup";
 import { normalizeDisplayName } from "@/lib/displayName";
 import { storeAccessToken, upsertUserToken, refreshAccessToken, ensureValidAccessToken, connectGoogleCalendar } from "@/lib/googleToken";
 
@@ -191,8 +192,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         refreshAccessToken().catch(() => {});
       }
 
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const loaded = await supabase.auth.getSession();
+      let session = loaded.data.session;
+      let sessionError: unknown = loaded.error;
+      if (!session && !sessionError) {
+        // cookie のログインが消えていたら、控えから取り戻す（lib/sessionBackup.ts）
+        const restored = await restoreSession(supabase);
+        if (restored === "offline") sessionError = new Error("offline");
+        else session = restored;
+      }
       if (session) {
+        backupSession(session);
         if (session.access_token) setJwt(session.access_token);
         if (session.provider_token) {
           storeAccessToken(session.provider_token);
@@ -285,6 +295,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
 
     supabase.auth.onAuthStateChange(async (event: AuthChangeEvent, session: Session | null) => {
+      // リフレッシュトークンは更新のたびに変わる。最新を控えておく
+      if (session && !isSigningOut) backupSession(session);
       if (event === "SIGNED_IN" && session) {
         if (session.access_token) setJwt(session.access_token);
         if (session.provider_token) {
@@ -338,7 +350,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             isOwner: false, members: [], memberCount: null,
           });
         } else {
-          const { data: { session: recovered } } = await supabase.auth.refreshSession();
+          let { data: { session: recovered } } = await supabase.auth.refreshSession();
+          if (!recovered) {
+            const restored = await restoreSession(supabase);
+            if (restored && restored !== "offline") recovered = restored;
+          }
           if (recovered) {
             if (recovered.access_token) setJwt(recovered.access_token);
             localStorage.setItem(LS_CACHED_USER, JSON.stringify(recovered.user));
@@ -367,6 +383,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // 端末に保存したレシピ写真と、各タブの前回の内容を消す（次にこの端末でログインする人に残さない）
     await clearRecipePhotoCache();
     clearSnapshots();
+    // 自分でログアウトしたら、控えからも戻さない
+    clearSessionBackup();
     const supabase = createClient();
     await supabase.auth.signOut();
   },

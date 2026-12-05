@@ -1,4 +1,5 @@
 import { createClient, setJwt } from "@/lib/supabase/client";
+import { restoreSession } from "@/lib/sessionBackup";
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
@@ -12,7 +13,14 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 export async function ensureSession(): Promise<void> {
   const supabase = createClient();
   try {
-    const { data: { session } } = await withTimeout(supabase.auth.getSession(), 3000);
+    const { data: { session: stored }, error } = await withTimeout(supabase.auth.getSession(), 3000);
+    let session = stored;
+    if (!session && !error) {
+      // cookie のログインが消えていたら控えから取り戻す（lib/sessionBackup.ts）。
+      // 取り戻す前に読むとログインなし扱いで 0 件が返るので、ここで待つ
+      const restored = await withTimeout(restoreSession(supabase), 5000);
+      if (restored && restored !== "offline") session = restored;
+    }
     if (session?.access_token) setJwt(session.access_token);
     if (!session || (session.expires_at != null && Date.now() / 1000 + 30 > session.expires_at)) {
       const { data: { session: refreshed } } = await withTimeout(supabase.auth.refreshSession(), 5000);
